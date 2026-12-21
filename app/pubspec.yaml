@@ -1,0 +1,37 @@
+name: agendalo
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  animations: ^3.0.0
+  cloud_firestore: ^7.3.0
+  firebase_auth: ^7.2.0
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
+  flutter:
+    sdk: flutter
+  flutter_animate: ^4.5.2
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  flutter_svg: ^2.6.0
+  go_router: ^18.2.1
+  google_fonts: ^8.2.1
+  intl: ^0.20.2
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  web: ^1.1.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/img/
+    - assets/credits.json

@@ -1,0 +1,28 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: citas-dev:latest
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - pub-cache:/home/dev/.pub-cache
+      - firebase-config:/home/dev/.config   # sesión de `firebase login`
+    ports:
+      - "8090:8090"   # flutter web (flutter run -d web-server)
+      - "4000:4000"   # Emulator UI
+      - "8080:8080"   # Firestore emulator
+      - "9099:9099"   # Auth emulator
+      - "5000:5000"   # Hosting emulator
+      - "9005:9005"   # firebase login --no-localhost
+    tty: true
+    stdin_open: true
+    command: sleep infinity
+
+volumes:
+  pub-cache:
+  firebase-config:

@@ -1,0 +1,75 @@
+// Lógica pura de recordatorios: sin dependencias de Firebase para poder testearla.
+
+export const TZ = 'America/Bogota';
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+/**
+ * Decide qué recordatorio enviar para una cita confirmada.
+ * Si la cita ya está a ≤2h, solo se manda el de 2h (y se marca también el de 24h),
+ * para no enviar dos push seguidos a quien reservó con poca antelación.
+ * @returns {{send: '24h'|'2h'|null, markFields: object}}
+ */
+export function classifyReminder(appt, now) {
+  const start = appt.start.getTime();
+  const diff = start - now.getTime();
+  if (diff <= 0) {
+    // Ya pasó: no notificar, solo marcar para que no vuelva a salir en la consulta.
+    return { send: null, markFields: { reminder24hSent: true, reminder2hSent: true } };
+  }
+  if (diff <= 2 * HOUR && !appt.reminder2hSent) {
+    return { send: '2h', markFields: { reminder24hSent: true, reminder2hSent: true } };
+  }
+  if (diff <= DAY && !appt.reminder24hSent) {
+    return { send: '24h', markFields: { reminder24hSent: true } };
+  }
+  return { send: null, markFields: {} };
+}
+
+/** La sugerencia de volver se envía entre las 9:00 y las 11:59 hora de Colombia.
+ * La ventana es amplia porque el cron de GitHub Actions puede retrasarse; el flag
+ * `rebookReminderSent` evita duplicados. */
+export function isRebookWindow(now) {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(now),
+  );
+  return hour >= 9 && hour < 12;
+}
+
+export function formatTime(date) {
+  return new Intl.DateTimeFormat('es-CO', {
+    timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true,
+  }).format(date);
+}
+
+export function formatDayLabel(date, now) {
+  const fmt = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d); // yyyy-MM-dd
+  if (fmt(date) === fmt(now)) return 'hoy';
+  if (fmt(date) === fmt(new Date(now.getTime() + DAY))) return 'mañana';
+  return new Intl.DateTimeFormat('es-CO', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' })
+    .format(date);
+}
+
+export function reminderMessage(kind, { businessName, serviceName, start, now, slug }) {
+  const when = `${formatDayLabel(start, now)} a las ${formatTime(start)}`;
+  const title = kind === '2h' ? `¡Tu cita es en un rato! ⏰` : `Recordatorio de tu cita 📅`;
+  const body = `${serviceName ?? 'Tu cita'} en ${businessName}, ${when}.`;
+  return { title, body, link: `/b/${slug}/mis-citas` };
+}
+
+export function rebookMessage({ businessName, clientName, serviceName, slug, serviceId }) {
+  const first = (clientName ?? '').trim().split(/\s+/)[0];
+  const title = `${first ? first + ', ' : ''}¿agendamos tu próxima cita? ✂️`;
+  const body = serviceName
+    ? `Ya es momento de tu ${serviceName.toLowerCase()} en ${businessName}. Reserva en segundos.`
+    : `Ya es momento de volver a ${businessName}. Reserva en segundos.`;
+  const link = `/b/${slug}${serviceId ? `?service=${encodeURIComponent(serviceId)}` : ''}`;
+  return { title, body, link };
+}
+
+/** Códigos de FCM que indican que el token ya no sirve y debe borrarse. */
+export const DEAD_TOKEN_CODES = new Set([
+  'messaging/registration-token-not-registered',
+  'messaging/invalid-registration-token',
+  'messaging/invalid-argument',
+]);

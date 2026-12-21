@@ -1,0 +1,15 @@
+{
+  "name": "citas-jobs",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "reminders": "node run.js reminders",
+    "rebook": "node run.js rebook",
+    "cron": "node run.js all"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

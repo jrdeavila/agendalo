@@ -1,0 +1,191 @@
+rules_version = '2';
+
+// Plataforma de citas multi-negocio (plan Spark, sin Cloud Functions).
+// El cliente (Flutter) escribe en batch/transacción; estas reglas son la única
+// barrera de seguridad, así que validan forma y propiedad de cada escritura.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ---------- Helpers ----------
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    // Ojo: $(x) con una cadena 'a/b' la escapa como UN segmento; usar rutas literales por segmento.
+    function bizPath(bizId) { return /databases/$(db)/documents/businesses/$(bizId); }
+
+    function isPlatformAdmin() {
+      return signedIn() && exists(/databases/$(db)/documents/platformAdmins/$(uid()));
+    }
+    function memberPath(bizId) {
+      return /databases/$(db)/documents/businesses/$(bizId)/members/$(uid());
+    }
+    function isMember(bizId) { return signedIn() && exists(memberPath(bizId)); }
+    function isOwner(bizId) { return isMember(bizId) && get(memberPath(bizId)).data.role == 'owner'; }
+    // Configura el negocio (servicios, staff, horarios, precios).
+    function canManage(bizId) { return isOwner(bizId) || isPlatformAdmin(); }
+    // Opera el día a día (agenda, clientes, cobros).
+    function canOperate(bizId) { return isMember(bizId) || isPlatformAdmin(); }
+
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function isNonNegNumber(v) { return (v is int || v is float) && v >= 0; }
+
+    // ---------- Plataforma ----------
+    match /platform/{docId} {
+      allow read: if true;                       // categorías y periodos de sugerencia
+      allow write: if isPlatformAdmin();
+    }
+
+    match /platformAdmins/{adminUid} {
+      allow read: if signedIn() && uid() == adminUid;
+      allow write: if false;                     // solo por consola / Admin SDK
+    }
+
+    match /slugs/{slug} {
+      allow read: if true;
+      // Se crea en el mismo batch que el negocio, apuntando a él.
+      allow create: if signedIn()
+        && slug.matches('^[a-z0-9-]{3,40}$')
+        && request.resource.data.keys().hasOnly(['bizId'])
+        && getAfter(bizPath(request.resource.data.bizId)).data.slug == slug
+        && (canManage(request.resource.data.bizId)
+            || getAfter(bizPath(request.resource.data.bizId)).data.ownerUid == uid());
+      allow delete: if isPlatformAdmin();
+      allow update: if false;
+    }
+
+    match /users/{userId} {
+      allow read, create, update: if signedIn() && uid() == userId;
+      allow delete: if false;
+    }
+
+    // ---------- Negocio ----------
+    match /businesses/{bizId} {
+      allow read: if true;                       // datos públicos de la página de reservas
+
+      // Auto-registro del dueño: crea negocio + members/{uid} + slugs/{slug} en un batch.
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.status == 'trial'
+        && request.resource.data.slug is string
+        && getAfter(/databases/$(db)/documents/slugs/$(request.resource.data.slug)).data.bizId == bizId
+        && getAfter(memberPath(bizId)).data.role == 'owner';
+
+      allow update: if isPlatformAdmin()
+        || (isOwner(bizId) && !onlyChangesProtected());
+      allow delete: if isPlatformAdmin();
+
+      // El dueño no puede cambiarse el estado/plan ni el slug ni el dueño.
+      function onlyChangesProtected() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['status', 'plan', 'ownerUid', 'slug']);
+      }
+
+      match /members/{memberUid} {
+        allow read: if (signedIn() && uid() == memberUid) || canOperate(bizId);
+        // Primer miembro (dueño) en el batch de creación del negocio.
+        allow create: if (signedIn() && uid() == memberUid
+                          && request.resource.data.role == 'owner'
+                          && getAfter(bizPath(bizId)).data.ownerUid == uid()
+                          && !exists(bizPath(bizId)))
+                      || (canManage(bizId) && request.resource.data.role in ['owner', 'staff']);
+        allow update, delete: if canManage(bizId) && memberUid != uid();
+      }
+
+      // Catálogo público
+      match /services/{id} {
+        allow read: if true;
+        allow write: if canManage(bizId);
+      }
+      match /addons/{id} {
+        allow read: if true;
+        allow write: if canManage(bizId);
+      }
+      match /staff/{id} {
+        allow read: if true;
+        allow write: if canManage(bizId);
+      }
+      match /scheduleExceptions/{id} {
+        allow read: if true;
+        allow write: if canManage(bizId);
+      }
+
+      // Ocupación por día SIN datos personales: lectura pública para la reserva online.
+      // { date: 'yyyy-MM-dd', slots: [ {staffId, start, end, apptId} ] }  (start/end en minutos del día)
+      match /busySlots/{date} {
+        allow read: if true;
+        allow write: if canOperate(bizId);
+        // Un cliente solo puede AGREGAR un rango, ligado a la cita que crea en la misma transacción.
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['date', 'slots'])
+          && request.resource.data.slots.size() == 1
+          && slotIsOwnBooking(request.resource.data.slots[0]);
+        allow update: if signedIn()
+          && onlyChanges(['slots'])
+          && request.resource.data.slots.size() == resource.data.slots.size() + 1
+          && request.resource.data.slots.hasAll(resource.data.slots)
+          && slotIsOwnBooking(request.resource.data.slots[resource.data.slots.size()]);
+
+        function slotIsOwnBooking(slot) {
+          return slot.keys().hasOnly(['staffId', 'start', 'end', 'apptId'])
+            && slot.start is int && slot.end is int && slot.start < slot.end
+            && getAfter(/databases/$(db)/documents/businesses/$(bizId)/appointments/$(slot.apptId)).data.clientUid == uid();
+        }
+      }
+
+      // Anti-spam de reservas online: una reserva cada 2 minutos por usuario.
+      match /bookingLocks/{lockUid} {
+        allow read: if signedIn() && uid() == lockUid;
+        allow create, update: if signedIn() && uid() == lockUid
+          && request.resource.data.keys().hasOnly(['lastBookingAt'])
+          && request.resource.data.lastBookingAt == request.time
+          && (resource == null || resource.data.lastBookingAt < request.time - duration.value(2, 'm'));
+      }
+
+      // Datos personales: solo el equipo del negocio.
+      match /clients/{clientId} {
+        allow read, write: if canOperate(bizId);
+      }
+
+      match /appointments/{apptId} {
+        allow read: if canOperate(bizId)
+          || (signedIn() && resource.data.clientUid == uid());
+
+        allow create: if canOperate(bizId) || isValidOnlineBooking();
+        allow update: if canOperate(bizId) || isClientCancel();
+        allow delete: if canManage(bizId);
+
+        function isValidOnlineBooking() {
+          let d = request.resource.data;
+          return signedIn()
+            && d.clientUid == uid()
+            && d.status == 'pendiente'
+            && d.source == 'online'
+            && d.start is timestamp && d.end is timestamp
+            && d.start > request.time && d.start < d.end
+            && d.clientName is string && d.clientName.size() > 1 && d.clientName.size() < 80
+            && d.clientPhone is string && d.clientPhone.matches('^\\+57[0-9]{10}$')
+            && isNonNegNumber(d.total)
+            && !d.keys().hasAny(['payment', 'completedAt'])
+            && getAfter(/databases/$(db)/documents/businesses/$(bizId)/bookingLocks/$(uid())).data.lastBookingAt == request.time;
+        }
+
+        function isClientCancel() {
+          return signedIn()
+            && resource.data.clientUid == uid()
+            && resource.data.status in ['pendiente', 'confirmada']
+            && request.resource.data.status == 'cancelada'
+            && onlyChanges(['status', 'cancelledAt', 'cancelledBy']);
+        }
+      }
+
+      // Totales de caja por día: se actualizan en el batch de "completar cita".
+      match /dailySummaries/{date} {
+        allow read: if canOperate(bizId);
+        allow write: if canOperate(bizId)
+          && isNonNegNumber(request.resource.data.income)
+          && request.resource.data.appointments is int;
+      }
+    }
+  }
+}

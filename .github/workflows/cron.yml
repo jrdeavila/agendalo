@@ -1,0 +1,39 @@
+name: Recordatorios (cron)
+
+on:
+  schedule:
+    # Cada 30 min (UTC). ~1440 min/mes: cabe en los 2000 min gratis de un repo privado.
+    # Las sugerencias de "volver a agendar" solo corren entre 9:00 y 11:59 COT (ver isRebookWindow).
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'reminders | rebook | all'
+        default: 'all'
+      dry_run:
+        description: '1 = no envía push ni marca flags'
+        default: '0'
+
+concurrency:
+  group: reminders-cron
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: jobs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jobs/package-lock.json
+      - run: npm ci --omit=dev
+      - run: node run.js ${{ github.event.inputs.task || 'all' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}

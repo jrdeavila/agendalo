@@ -1,0 +1,10 @@
+node_modules/
+.dart_tool/
+build/
+*.log
+.firebase/
+firebase-debug.log
+firestore-debug.log
+service-account*.json
+.env
+.emulator-data/

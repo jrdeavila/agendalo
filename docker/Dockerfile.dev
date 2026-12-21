@@ -1,0 +1,34 @@
+# Entorno de desarrollo: Flutter (web) + Java 25 (emuladores) + Node 22 + firebase-tools
+FROM ghcr.io/cirruslabs/flutter:stable
+
+ARG UID=1000
+ARG GID=1000
+
+# firebase-tools exige Java 25+ para los emuladores
+COPY --from=eclipse-temurin:25-jre /opt/java/openjdk /opt/java25
+ENV JAVA_HOME=/opt/java25 \
+    PATH=/opt/java25/bin:$PATH
+
+# Node 22 desde la imagen oficial (evita repos externos)
+COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -sf /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+ && npm install -g firebase-tools@latest --no-fund --no-audit \
+ && npm cache clean --force
+
+# Usuario con el mismo UID/GID del host para no dejar archivos de root en el proyecto
+RUN existing=$(getent passwd ${UID} | cut -d: -f1); \
+    if [ -n "$existing" ]; then usermod -l dev -d /home/dev -m "$existing" && groupmod -n dev $(getent group ${GID} | cut -d: -f1); \
+    else groupadd -g ${GID} dev && useradd -m -u ${UID} -g ${GID} -s /bin/bash dev; fi \
+ && chown -R dev:dev /sdks/flutter \
+ && mkdir -p /home/dev/.pub-cache /home/dev/.config /home/dev/.cache && chown -R dev:dev /home/dev
+
+USER dev
+ENV PUB_CACHE=/home/dev/.pub-cache \
+    PATH=/home/dev/.pub-cache/bin:$PATH
+RUN git config --global --add safe.directory '*' \
+ && flutter config --enable-web --no-analytics >/dev/null \
+ && flutter precache --web
+
+WORKDIR /workspace
