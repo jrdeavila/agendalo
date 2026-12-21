@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/formatters.dart';
+import '../../core/media/cloudinary.dart';
+import '../../core/media/image_upload_field.dart';
 import '../../core/ui/ui.dart';
 import '../../core/widgets/fields/glow_text_field.dart';
 import '../../data/models/models.dart';
@@ -47,6 +49,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   late final _address = TextEditingController(text: widget.biz.address);
   late Set<int> _options = {...widget.biz.rebookOptions};
   late int? _override = widget.biz.rebookDaysOverride;
+  late String? _logo = widget.biz.logo;
   bool _saving = false;
 
   @override
@@ -67,6 +70,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
         'address': _address.text.trim(),
         'rebookOptions': (_options.toList()..sort()),
         'rebookDaysOverride': _override,
+        'logo': _logo,
       });
       showToast('Ajustes guardados.', tone: Tone.ok);
     } catch (e) {
@@ -120,6 +124,15 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           left: AureaCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
               const CardTitle(eyebrow: 'Negocio', title: 'Datos del negocio', bottom: 0),
+              FormSection(
+                label: 'Logo',
+                child: ImageUploadField(
+                  value: _logo,
+                  folder: uploadFolder(widget.biz.id, 'logo'),
+                  onChanged: (url) => setState(() => _logo = url),
+                  hint: 'Cuadrado, idealmente 512 × 512. Se guarda al pulsar "Guardar ajustes".',
+                ),
+              ),
               GlowTextField(label: 'Nombre', icon: AI.store, controller: _name, validator: (v) => Validators.required(v, 'El nombre es obligatorio')),
               GlowTextField(
                 label: 'WhatsApp',

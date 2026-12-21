@@ -9,7 +9,8 @@ Plan completo: ver el plan aprobado (fases 0–5).
 | `app/` | App Flutter web (PWA): tema, motion, componentes, login, registro, galería |
 | `docker/`, `docker-compose.yml`, `Makefile` | Entorno de desarrollo: no requiere nada instalado salvo Docker |
 | `firebase/` | `firestore.rules`, índices y tests de reglas |
-| `jobs/` | Cron de recordatorios (Node + firebase-admin) |
+| `jobs/` | Cron de recordatorios (Node + firebase-admin) y `cloudinary-setup.js` |
+| `cloudinary-base/` | Originales de las fotos base que se sirven desde Cloudinary |
 | `.github/workflows/cron.yml` | Ejecuta `jobs/` cada 30 min |
 
 ## Desarrollo (todo en Docker)
@@ -32,6 +33,14 @@ make login          # firebase login dentro del contenedor (una vez)
 make deploy-rules   # reglas e índices de Firestore
 make build BASE_HREF=/agendalo/   # mismo build que publica la Action
 ```
+
+### Imágenes (Cloudinary, cloud `yfyo77ma`)
+- Fotos base: `agendalo/base/<nombre>` (login, tablero, galería de servicios). Originales en `cloudinary-base/`.
+- Subidas del dueño (servicios, logo, equipo): directo desde el navegador con el preset **sin firma**
+  `agendalo_unsigned` a `agendalo/uploads/<bizId>/{services|logo|staff}`. Solo jpg/png/webp; se guardan a máx. 1600 px.
+- Las reglas de Firestore solo aceptan imágenes de este cloud o de `agendalo/base/`.
+- Configurar o reparar (idempotente): copiar `.env.example` a `.env` con una API key de rol Admin y correr
+  `make cloudinary-setup`. El secret nunca va a la app ni al repo.
 
 Pasos manuales en la consola (ya hechos una vez, por si se recrea el proyecto):
 1. Authentication → activar **Correo/contraseña** y agregar `jrdeavila.github.io` a dominios autorizados.

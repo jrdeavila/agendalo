@@ -30,6 +30,19 @@ service cloud.firestore {
     }
     function isNonNegNumber(v) { return (v is int || v is float) && v >= 0; }
 
+    // Imágenes: solo de nuestro Cloudinary (subidas) o de la galería base. Nada de URLs arbitrarias.
+    // CLOUDINARY_CLOUD = yfyo77ma (ver app/lib/core/media/cloudinary.dart)
+    function isImageRef(v) {
+      return v is string && v.size() < 400 && (
+        v.matches('^https://res[.]cloudinary[.]com/yfyo77ma/image/upload/[A-Za-z0-9_./,-]+$')
+        || v.matches('^agendalo/base/[a-z0-9-]+$')
+        || v.matches('^assets/img/[a-z0-9-]+[.]jpg$'));   // datos anteriores a Cloudinary
+    }
+    function validImageField(field) {
+      return !(field in request.resource.data) || request.resource.data[field] == null
+        || isImageRef(request.resource.data[field]);
+    }
+
     // ---------- Plataforma ----------
     match /platform/{docId} {
       allow read: if true;                       // categorías y periodos de sugerencia
@@ -71,8 +84,9 @@ service cloud.firestore {
         && getAfter(/databases/$(db)/documents/slugs/$(request.resource.data.slug)).data.bizId == bizId
         && getAfter(memberPath(bizId)).data.role == 'owner';
 
-      allow update: if isPlatformAdmin()
-        || (isOwner(bizId) && !onlyChangesProtected());
+      allow update: if (isPlatformAdmin()
+        || (isOwner(bizId) && !onlyChangesProtected()))
+        && validImageField('logo');
       allow delete: if isPlatformAdmin();
 
       // El dueño no puede cambiarse el estado/plan ni el slug ni el dueño.
@@ -95,7 +109,8 @@ service cloud.firestore {
       // Catálogo público
       match /services/{id} {
         allow read: if true;
-        allow write: if canManage(bizId);
+        allow create, update: if canManage(bizId) && validImageField('photo');
+        allow delete: if canManage(bizId);
       }
       match /addons/{id} {
         allow read: if true;
@@ -103,7 +118,8 @@ service cloud.firestore {
       }
       match /staff/{id} {
         allow read: if true;
-        allow write: if canManage(bizId);
+        allow create, update: if canManage(bizId) && validImageField('photo');
+        allow delete: if canManage(bizId);
       }
       match /scheduleExceptions/{id} {
         allow read: if true;

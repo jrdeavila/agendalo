@@ -20,7 +20,8 @@ class Credit {
     String pick(List<String> keys) => keys.map((k) => m[k]).whereType<String>().firstOrNull ?? '';
     final file = pick(['file', 'asset', 'path', 'local']);
     return Credit(
-      file: file.startsWith('assets/') ? file : 'assets/img/${file.split('/').last}',
+      // Foto base en Cloudinary (TintedPhoto traduce assets/img/x.jpg → agendalo/base/x).
+      file: 'assets/img/${file.split('/').last}',
       title: pick(['title', 'name', 'description']),
       author: pick(['author', 'artist', 'creator']),
       license: pick(['license', 'licence', 'licenseShortName']),

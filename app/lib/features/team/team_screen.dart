@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/dates.dart';
 import '../../core/format/formatters.dart';
+import '../../core/media/cloudinary.dart';
+import '../../core/media/image_upload_field.dart';
 import '../../core/ui/ui.dart';
 import '../../core/widgets/fields/glow_text_field.dart';
 import '../../data/models/models.dart';
@@ -68,7 +70,7 @@ class TeamScreen extends ConsumerWidget {
                   onTap: () => openStaffEditor(context, s),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(spacing: 14, children: [
-                      Sparkle(child: InitialsAvatar(s.name, size: 56, ring: s.active)),
+                      Sparkle(child: PersonAvatar(s.name, photo: s.photo, size: 56, ring: s.active)),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(s.name, style: context.at.d(24, height: 1.1)),
@@ -246,6 +248,7 @@ class _StaffFormState extends ConsumerState<_StaffForm> {
       k: [...(widget.staff?.weekly[k] ?? (widget.staff == null && k != 'dom' ? const [TimeBlock(9 * 60, 12 * 60), TimeBlock(14 * 60, 19 * 60)] : const <TimeBlock>[]))],
   };
   late bool _active = widget.staff?.active ?? true;
+  late String? _photo = widget.staff?.photo;
   bool _saving = false;
 
   @override
@@ -287,6 +290,7 @@ class _StaffFormState extends ConsumerState<_StaffForm> {
                     id: widget.staff?.id ?? '',
                     name: _name.text.trim(),
                     role: _role.text.trim(),
+                    photo: _photo,
                     serviceIds: _services.toList(),
                     active: _active,
                     weekly: {for (final e in _weekly.entries) e.key: ([...e.value]..sort((a, b) => a.start.compareTo(b.start)))},
@@ -310,6 +314,21 @@ class _StaffFormState extends ConsumerState<_StaffForm> {
             Expanded(child: GlowTextField(label: 'Nombre', icon: AI.user, controller: _name, validator: (v) => Validators.required(v, 'Escribe el nombre'))),
             Expanded(child: GlowTextField(label: 'Cargo', icon: AI.badge, controller: _role, hint: 'Barbero, esteticista…')),
           ]),
+          const SizedBox(height: 20),
+          FormSection(
+            label: 'Foto',
+            child: ListenableBuilder(
+              listenable: _name,
+              builder: (context, _) => ImageUploadField(
+                value: _photo,
+                circle: true,
+                size: 64,
+                placeholderName: _name.text,
+                folder: uploadFolder(requireBiz(ref), 'staff'),
+                onChanged: (url) => setState(() => _photo = url),
+              ),
+            ),
+          ),
           const SizedBox(height: 20),
           FormSection(
             label: 'Servicios que presta',

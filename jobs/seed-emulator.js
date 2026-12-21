@@ -47,7 +47,8 @@ const users = [
   { uid: 'demo-admin', email: 'admin@demo.co', displayName: 'Super Admin', role: null },
 ];
 
-const img = (f) => `assets/img/${f}`;
+// Fotos base en Cloudinary (make cloudinary-setup): svc-corte.jpg → agendalo/base/svc-corte
+const img = (f) => `agendalo/base/${f.replace(/\.[a-z]+$/, '')}`;
 const services = [
   { id: 'corte', name: 'Corte clásico', price: 25000, duration: 30, rebookDays: 15, photo: img('svc-corte.jpg'), description: 'Tijera y máquina, lavado y peinado.' },
   { id: 'corte-barba', name: 'Corte + barba', price: 35000, duration: 45, rebookDays: 15, photo: img('svc-corte-barba.jpg'), description: 'El combo completo con toalla caliente.' },

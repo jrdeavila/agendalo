@@ -6,7 +6,7 @@ import '../../core/ui/ui.dart';
 /// Layout del login del mockup: foto con gradiente y titular a la izquierda (≥1024 px),
 /// formulario a la derecha sobre el fondo marfil con halos.
 class AuthSplitLayout extends StatelessWidget {
-  const AuthSplitLayout({super.key, required this.child, this.photo = 'assets/img/login-barbershop.jpg', this.maxWidth = 440});
+  const AuthSplitLayout({super.key, required this.child, this.photo = 'agendalo/base/login-barbershop', this.maxWidth = 440});
   final Widget child;
   final String photo;
   final double maxWidth;

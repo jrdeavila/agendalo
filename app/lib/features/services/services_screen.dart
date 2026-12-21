@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/dates.dart';
 import '../../core/format/formatters.dart';
+import '../../core/media/cloudinary.dart';
+import '../../core/media/image_upload_field.dart';
 import '../../core/ui/ui.dart';
 import '../../core/widgets/fields/glow_text_field.dart';
 import '../../data/models/models.dart';
@@ -13,17 +15,13 @@ import '../../domain/metrics.dart';
 import '../../shell/app_shell.dart';
 import '../../shell/overlays.dart';
 
-/// Fotos disponibles para los servicios (assets/img, ver Créditos).
-const servicePhotos = [
-  'assets/img/svc-corte.jpg',
-  'assets/img/svc-corte-barba.jpg',
-  'assets/img/svc-barba.jpg',
-  'assets/img/svc-cejas.jpg',
-  'assets/img/svc-tinte.jpg',
-  'assets/img/svc-manicure.jpg',
-  'assets/img/svc-masaje.jpg',
-  'assets/img/svc-facial.jpg',
+/// Galería base de servicios (Cloudinary `agendalo/base/*`, ver Créditos).
+final servicePhotos = [
+  for (final n in ['svc-corte', 'svc-corte-barba', 'svc-barba', 'svc-cejas', 'svc-tinte', 'svc-manicure', 'svc-masaje', 'svc-facial']) baseImage(n),
 ];
+
+/// ¿La foto es de la galería base (incluye datos viejos `assets/img/...`)?
+bool isBasePhoto(String? p) => servicePhotos.contains(cloudinaryPath(p));
 
 class ServicesScreen extends ConsumerStatefulWidget {
   const ServicesScreen({super.key});
@@ -336,34 +334,43 @@ class _ServiceFormState extends ConsumerState<_ServiceForm> {
           ),
           FormSection(
             label: 'Foto',
-            child: SizedBox(
-              height: 76,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: servicePhotos.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, i) {
-                  final p = servicePhotos[i];
-                  final sel = p == _photo;
-                  return GestureDetector(
-                    onTap: () => setState(() => _photo = p),
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: AnimatedContainer(
-                        duration: Motion.fast,
-                        width: 96,
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: sel ? c.gold1 : Colors.transparent, width: 2),
-                        ),
-                        child: TintedPhoto(p, radius: 10),
-                      ),
-                    ),
-                  );
-                },
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ImageUploadField(
+                value: isBasePhoto(_photo) ? null : _photo,
+                folder: uploadFolder(requireBiz(ref), 'services'),
+                onChanged: (url) => setState(() => _photo = url ?? servicePhotos.first),
+                hint: 'Sube una foto propia o elige una de la galería.',
               ),
-            ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 76,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: servicePhotos.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) {
+                    final p = servicePhotos[i];
+                    final sel = p == cloudinaryPath(_photo);
+                    return GestureDetector(
+                      onTap: () => setState(() => _photo = p),
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: AnimatedContainer(
+                          duration: Motion.fast,
+                          width: 96,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: sel ? c.gold1 : Colors.transparent, width: 2),
+                          ),
+                          child: TintedPhoto(p, radius: 10),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ]),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

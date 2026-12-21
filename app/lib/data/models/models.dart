@@ -46,11 +46,13 @@ class Business {
     this.status = 'trial',
     this.rebookOptions = const [7, 15, 21, 30],
     this.rebookDaysOverride,
+    this.logo,
   });
 
   final String id;
   final String name;
   final String slug;
+  final String? logo; // URL de Cloudinary
   final String category;
   final String? whatsapp;
   final String? address;
@@ -68,6 +70,7 @@ class Business {
         status: m['status'] as String? ?? 'trial',
         rebookOptions: (m['rebookOptions'] as List?)?.map((e) => _int(e)).toList() ?? const [7, 15, 21, 30],
         rebookDaysOverride: m['rebookDaysOverride'] is num ? _int(m['rebookDaysOverride']) : null,
+        logo: m['logo'] as String?,
       );
 }
 
@@ -79,10 +82,12 @@ class StaffMember {
     this.active = true,
     this.weekly = const {},
     this.role = 'Barbero',
+    this.photo,
   });
 
   final String id;
   final String name;
+  final String? photo; // URL de Cloudinary
   final List<String> serviceIds;
   final bool active;
   final String role;
@@ -100,6 +105,7 @@ class StaffMember {
       serviceIds: _strs(m['serviceIds']),
       active: m['active'] as bool? ?? true,
       role: m['role'] as String? ?? 'Barbero',
+      photo: m['photo'] as String?,
       weekly: {
         for (final k in weekdayKeys)
           k: ((ws[k] as List?) ?? const []).map((b) => TimeBlock.fromMap(Map<String, dynamic>.from(b as Map))).toList(),
@@ -112,13 +118,16 @@ class StaffMember {
         'serviceIds': serviceIds,
         'active': active,
         'role': role,
+        'photo': photo,
         'weeklySchedule': {for (final k in weekdayKeys) k: (weekly[k] ?? const []).map((b) => b.toMap()).toList()},
       };
 
-  StaffMember copyWith({String? name, List<String>? serviceIds, bool? active, Map<String, List<TimeBlock>>? weekly, String? role}) =>
+  /// `photo: () => null` para quitar la foto.
+  StaffMember copyWith({String? name, List<String>? serviceIds, bool? active, Map<String, List<TimeBlock>>? weekly, String? role, String? Function()? photo}) =>
       StaffMember(
         id: id,
         name: name ?? this.name,
+        photo: photo != null ? photo() : this.photo,
         serviceIds: serviceIds ?? this.serviceIds,
         active: active ?? this.active,
         weekly: weekly ?? this.weekly,
@@ -181,7 +190,7 @@ class Service {
   final int duration; // minutos
   final int? rebookDays;
   final bool active;
-  final String? photo; // asset en assets/img
+  final String? photo; // id o URL de Cloudinary (ver core/media/cloudinary.dart)
   final String description;
 
   factory Service.fromMap(String id, Map<String, dynamic> m) => Service(

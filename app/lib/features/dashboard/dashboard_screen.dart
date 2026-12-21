@@ -147,7 +147,7 @@ class _Hero extends ConsumerWidget {
                 SizedBox(
                   width: 200,
                   height: 200,
-                  child: Sparkle(child: TintedPhoto('assets/img/hero-tools.jpg', radius: 100, semanticLabel: 'Herramientas de barbería')),
+                  child: Sparkle(child: TintedPhoto('agendalo/base/hero-tools', radius: 100, semanticLabel: 'Herramientas de barbería')),
                 ),
               ])
             : text,

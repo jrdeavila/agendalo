@@ -203,3 +203,21 @@ test('un cliente no puede liberar rangos de busySlots', async () => {
     slots: arrayRemove({ staffId: 's2', start: 600, end: 660, apptId: 'a2' }),
   }));
 });
+
+// ---------------------------------------------------------------- Imágenes (Cloudinary)
+const CLOUDINARY = 'https://res.cloudinary.com/yfyo77ma/image/upload';
+
+test('el dueño guarda fotos de Cloudinary o de la galería base', async () => {
+  const db = as('owner');
+  await assertSucceeds(setDoc(doc(db, `businesses/${BIZ}/services/corte`), { name: 'Corte', photo: `${CLOUDINARY}/v17/agendalo/uploads/${BIZ}/services/abc.jpg` }));
+  await assertSucceeds(setDoc(doc(db, `businesses/${BIZ}/services/barba`), { name: 'Barba', photo: 'agendalo/base/svc-barba' }));
+  await assertSucceeds(setDoc(doc(db, `businesses/${BIZ}/staff/s9`), { name: 'Kevin', photo: null }));
+  await assertSucceeds(updateDoc(doc(db, `businesses/${BIZ}`), { logo: `${CLOUDINARY}/v17/agendalo/uploads/${BIZ}/logo/x.png` }));
+});
+
+test('no se aceptan imágenes de otros dominios ni de otro cloud', async () => {
+  const db = as('owner');
+  await assertFails(setDoc(doc(db, `businesses/${BIZ}/services/corte`), { name: 'Corte', photo: 'https://malo.com/x.jpg' }));
+  await assertFails(setDoc(doc(db, `businesses/${BIZ}/staff/s9`), { name: 'Kevin', photo: 'https://res.cloudinary.com/otro/image/upload/x.jpg' }));
+  await assertFails(updateDoc(doc(db, `businesses/${BIZ}`), { logo: 'javascript:alert(1)' }));
+});

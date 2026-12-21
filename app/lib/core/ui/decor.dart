@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../media/cloudinary.dart';
 import '../theme/aurea_tokens.dart';
 import '../theme/motion.dart';
 import 'aurea_icons.dart';
@@ -123,10 +124,10 @@ class _SparkleState extends State<Sparkle> with SingleTickerProviderStateMixin {
   }
 }
 
-/// `.photo` — tinte dorado cálido (soft-light), saturación .92 y zoom 1.06 al pasar el cursor.
+/// `.photo` — foto de Cloudinary (id, URL o ruta vieja `assets/img/...`) con tinte dorado cálido (soft-light), saturación .92 y zoom 1.06 al pasar el cursor.
 class TintedPhoto extends StatefulWidget {
-  const TintedPhoto(this.asset, {super.key, this.radius = 0, this.zoomOnHover = true, this.semanticLabel, this.hovering});
-  final String asset;
+  const TintedPhoto(this.src, {super.key, this.radius = 0, this.zoomOnHover = true, this.semanticLabel, this.hovering});
+  final String src;
   final double radius;
   final bool zoomOnHover;
   final String? semanticLabel;
@@ -152,16 +153,27 @@ class _TintedPhotoState extends State<TintedPhoto> {
   Widget build(BuildContext context) {
     final c = context.au;
     final zoom = widget.zoomOnHover && (widget.hovering ?? _hover);
-    Widget img = Image.asset(
-      widget.asset,
-      fit: BoxFit.cover,
-      semanticLabel: widget.semanticLabel,
-      excludeFromSemantics: widget.semanticLabel == null,
-      errorBuilder: (context, _, _) => ColoredBox(
-        color: c.surface2,
-        child: Center(child: AIcon(AI.gem, size: 28, color: c.gold)),
-      ),
+    final fallback = ColoredBox(
+      color: c.surface2,
+      child: Center(child: AIcon(AI.gem, size: 28, color: c.gold)),
     );
+    Widget img = widget.src.isEmpty
+        ? fallback
+        : LayoutBuilder(builder: (context, box) {
+            final dpr = MediaQuery.devicePixelRatioOf(context);
+            return Image.network(
+              cloudinaryUrl(widget.src, width: box.maxWidth * dpr, height: box.maxHeight * dpr),
+              fit: BoxFit.cover,
+              width: box.maxWidth.isFinite ? box.maxWidth : null,
+              height: box.maxHeight.isFinite ? box.maxHeight : null,
+              semanticLabel: widget.semanticLabel,
+              excludeFromSemantics: widget.semanticLabel == null,
+              frameBuilder: (context, child, frame, sync) => sync
+                  ? child
+                  : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: Motion.medium, curve: Motion.gem, child: child),
+              errorBuilder: (context, _, _) => fallback,
+            );
+          });
     img = ColorFiltered(colorFilter: const ColorFilter.matrix(_saturate92contrast103), child: img);
     img = ColorFiltered(colorFilter: ColorFilter.mode(c.photoTint, BlendMode.softLight), child: img);
     img = AnimatedScale(scale: zoom ? 1.06 : 1, duration: const Duration(milliseconds: 800), curve: Motion.gem, child: img);
@@ -205,6 +217,36 @@ class InitialsAvatar extends StatelessWidget {
       child: Text(
         initialsOf(name),
         style: context.at.d(size * .45, color: c.gold, height: 1),
+      ),
+    );
+  }
+}
+
+/// Foto de la persona (Cloudinary) o, si no tiene, sus iniciales.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar(this.name, {super.key, this.photo, this.size = 40, this.ring = false});
+  final String name;
+  final String? photo;
+  final double size;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = photo;
+    if (p == null || p.isEmpty) return InitialsAvatar(name, size: size, ring: ring);
+    final c = context.au;
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(ring ? 2 : 1),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: ring ? c.gold1 : c.line),
+      child: ClipOval(
+        child: Image.network(
+          cloudinaryUrl(p, width: size * MediaQuery.devicePixelRatioOf(context), height: size * MediaQuery.devicePixelRatioOf(context)),
+          fit: BoxFit.cover,
+          semanticLabel: name,
+          errorBuilder: (context, _, _) => InitialsAvatar(name, size: size, ring: ring),
+        ),
       ),
     );
   }

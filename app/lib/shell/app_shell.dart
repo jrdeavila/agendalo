@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../core/brand.dart';
 import '../core/format/dates.dart';
 import '../core/format/formatters.dart';
+import '../core/media/cloudinary.dart';
 import '../core/ui/ui.dart';
+import '../data/repos/catalog_repo.dart';
 import '../data/repos/summaries_repo.dart';
 import '../data/session.dart';
 import '../domain/metrics.dart';
@@ -176,7 +178,7 @@ class _Sidebar extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Row(spacing: 12, children: [
-                const GoldBadge(size: 40, radius: 12),
+                const _BrandBadge(size: 40, radius: 12),
                 if (expanded)
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -265,7 +267,7 @@ class _Header extends ConsumerWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: h, vertical: 10),
             child: Row(spacing: 12, children: [
-              if (compact) const GoldBadge(size: 34, radius: 10),
+              if (compact) const _BrandBadge(size: 34, radius: 10),
               Flexible(
                 fit: FlexFit.tight,
                 flex: 0,
@@ -370,6 +372,45 @@ class _CashMini extends ConsumerWidget {
   }
 }
 
+/// Logo del negocio (Cloudinary) o, si no tiene, el cuadro dorado de Agéndalo.
+class _BrandBadge extends ConsumerWidget {
+  const _BrandBadge({required this.size, required this.radius});
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final logo = ref.watch(businessProvider).value?.logo;
+    final badge = GoldBadge(size: size, radius: radius);
+    if (logo == null || logo.isEmpty) return badge;
+    final c = context.au;
+    final px = size * MediaQuery.devicePixelRatioOf(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: c.lineStrong),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.network(
+        cloudinaryUrl(logo, width: px, height: px, crop: 'c_fit'),
+        fit: BoxFit.contain,
+        errorBuilder: (context, _, _) => badge,
+      ),
+    );
+  }
+}
+
+/// Foto del profesional vinculado al usuario (si tiene), para el avatar del encabezado.
+final _myPhotoProvider = Provider<String?>((ref) {
+  final staffId = ref.watch(membershipProvider).value?.staffId;
+  if (staffId == null) return null;
+  final staff = ref.watch(staffProvider).value ?? const [];
+  return staff.where((s) => s.id == staffId).firstOrNull?.photo;
+});
+
 class _AvatarButton extends ConsumerWidget {
   const _AvatarButton({required this.name, required this.role, required this.compact});
   final String name;
@@ -378,20 +419,13 @@ class _AvatarButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.au;
     return Tooltip(
       message: 'Menú de usuario',
       child: GestureDetector(
         onTap: () => _openMenu(context, ref),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: c.surface2, shape: BoxShape.circle, border: Border.all(color: c.lineStrong)),
-            child: Text(initialsOf(name), style: context.at.d(18, color: c.gold, height: 1)),
-          ),
+          child: PersonAvatar(name, photo: ref.watch(_myPhotoProvider), size: 40),
         ),
       ),
     );
@@ -424,7 +458,7 @@ class _AvatarButton extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                           child: Row(spacing: 12, children: [
-                            InitialsAvatar(name, size: 36),
+                            PersonAvatar(name, photo: ref.read(_myPhotoProvider), size: 36),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),

@@ -264,7 +264,7 @@ class _DayViewState extends ConsumerState<_DayView> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                   child: Row(spacing: 10, children: [
-                    InitialsAvatar(s.name, size: 34),
+                    PersonAvatar(s.name, photo: s.photo, size: 34),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),

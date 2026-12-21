@@ -5,7 +5,7 @@ BASE_HREF ?= /
 # El contenedor no tiene salida IPv6: sin esto firebase-tools falla a ratos (auth.firebase.tools/attest).
 FB  := $(DC) exec -e NODE_OPTIONS=--dns-result-order=ipv4first
 
-.PHONY: up down shell deps test test-jobs test-rules web build emulators seed deploy-rules deploy login
+.PHONY: up down shell deps test test-jobs test-rules web build emulators seed deploy-rules deploy login cloudinary-setup
 
 up:          ## Construye y levanta el contenedor de desarrollo
 	$(DC) up -d --build
@@ -30,6 +30,8 @@ emulators:   ## Emuladores Auth + Firestore + Hosting, UI en http://localhost:40
 	$(DC) exec -it dev firebase emulators:start --project demo-citas --import=./.emulator-data --export-on-exit
 seed:        ## Datos de prueba en los emuladores (usuarios dueno@demo.co / demo1234, etc.)
 	$(RUN) bash -c 'cd jobs && FIRESTORE_EMULATOR_HOST=localhost:8080 FIREBASE_AUTH_EMULATOR_HOST=localhost:9099 GCLOUD_PROJECT=demo-citas node seed-emulator.js'
+cloudinary-setup: ## Preset sin firma + fotos base en Cloudinary (claves en .env)
+	$(RUN) bash -c 'cd jobs && node cloudinary-setup.js'
 login:
 	$(FB) -it dev firebase login --no-localhost
 deploy-rules:
