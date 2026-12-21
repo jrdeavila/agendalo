@@ -22,15 +22,23 @@ make emulators # Auth + Firestore + Hosting, UI en http://localhost:4000
 make shell     # bash dentro del contenedor (flutter test, flutter analyze…)
 ```
 
-## Puesta en marcha de Firebase (una sola vez)
-1. Crear el proyecto en https://console.firebase.google.com (plan Spark).
-2. Activar **Authentication**: Email/Password, Google y Anónimo.
-3. Crear **Firestore** (región `southamerica-east1` o `us-east1`).
-4. `firebase login && firebase use --add` y luego `firebase deploy --only firestore`.
-5. **Cloud Messaging** → Web Push certificates → generar el par de claves VAPID (lo usa la app).
-6. Cuentas de servicio → generar una clave JSON → guardarla en GitHub como secret
-   `FIREBASE_SERVICE_ACCOUNT` (nunca subirla al repo).
-7. Crear el documento `platformAdmins/{tuUid}` desde la consola para tener acceso de super-admin.
+## Producción
+- **App:** https://jrdeavila.github.io/agendalo/ (GitHub Pages; `.github/workflows/pages.yml` publica en cada push a `main`).
+- **Firebase:** proyecto `agendalo-vdup` (plan Spark, Firestore en `nam5`). Config web en `app/lib/core/firebase/firebase_options.dart`.
+  En debug (`make web`) la app usa los emuladores; en release, el proyecto real.
+
+```bash
+make login          # firebase login dentro del contenedor (una vez)
+make deploy-rules   # reglas e índices de Firestore
+make build BASE_HREF=/agendalo/   # mismo build que publica la Action
+```
+
+Pasos manuales en la consola (ya hechos una vez, por si se recrea el proyecto):
+1. Authentication → activar **Correo/contraseña** y agregar `jrdeavila.github.io` a dominios autorizados.
+2. Cuentas de servicio → generar clave JSON → `gh secret set FIREBASE_SERVICE_ACCOUNT < clave.json`
+   (nunca subirla al repo) y luego `gh workflow enable cron.yml`.
+3. Cloud Messaging → Web Push certificates → par de claves VAPID (para cuando la app registre push).
+4. Crear el documento `platformAdmins/{tuUid}` para tener acceso de super-admin.
 
 ## Probar el cron sin enviar nada
 En GitHub → Actions → "Recordatorios (cron)" → Run workflow con `dry_run = 1`.

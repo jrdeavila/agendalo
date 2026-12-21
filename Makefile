@@ -1,6 +1,9 @@
 # Todo corre dentro del contenedor `dev`: no hace falta Flutter/Java/Node en el host.
 DC  := docker compose
 RUN := $(DC) exec dev
+BASE_HREF ?= /
+# El contenedor no tiene salida IPv6: sin esto firebase-tools falla a ratos (auth.firebase.tools/attest).
+FB  := $(DC) exec -e NODE_OPTIONS=--dns-result-order=ipv4first
 
 .PHONY: up down shell deps test test-jobs test-rules web build emulators seed deploy-rules deploy login
 
@@ -21,15 +24,15 @@ web:         ## App en http://localhost:8090 con hot restart (r / R en la termin
 	# --no-web-experimental-hot-reload: con el formato nuevo (Flutter 3.44) solo la PRIMERA carga
 	# del navegador ejecuta main(); al recargar la página se queda en el splash para siempre.
 	$(DC) exec -it dev bash -c 'cd app && flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8090 --no-web-experimental-hot-reload'
-build:
-	$(RUN) bash -c 'cd app && flutter build web --release --pwa-strategy=offline-first'
+build:       ## Build de producción (GitHub Pages: make build BASE_HREF=/agendalo/)
+	$(RUN) bash -c 'cd app && flutter build web --release --pwa-strategy=offline-first --base-href $(BASE_HREF)'
 emulators:   ## Emuladores Auth + Firestore + Hosting, UI en http://localhost:4000
 	$(DC) exec -it dev firebase emulators:start --project demo-citas --import=./.emulator-data --export-on-exit
 seed:        ## Datos de prueba en los emuladores (usuarios dueno@demo.co / demo1234, etc.)
 	$(RUN) bash -c 'cd jobs && FIRESTORE_EMULATOR_HOST=localhost:8080 FIREBASE_AUTH_EMULATOR_HOST=localhost:9099 GCLOUD_PROJECT=demo-citas node seed-emulator.js'
 login:
-	$(DC) exec -it dev firebase login --no-localhost
+	$(FB) -it dev firebase login --no-localhost
 deploy-rules:
-	$(RUN) firebase deploy --only firestore
+	$(FB) dev firebase deploy --only firestore
 deploy: build
-	$(RUN) firebase deploy --only hosting
+	$(FB) dev firebase deploy --only hosting
