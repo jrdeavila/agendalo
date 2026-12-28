@@ -7,6 +7,7 @@ import '../../data/models/models.dart';
 import '../../data/repos/appointments_repo.dart' show SlotTaken;
 import '../../data/repos/clients_repo.dart';
 import '../../data/session.dart';
+import '../../domain/checkout.dart';
 import '../../domain/slots.dart';
 
 /// Lecturas y escritura de la reserva pública. A diferencia del panel, el negocio
@@ -20,12 +21,18 @@ final bookingBusinessProvider = StreamProvider.autoDispose.family<Business?, Str
   yield* bizRef(bizId).snapshots().map((s) => s.exists ? Business.fromMap(s.id, s.data()!) : null);
 });
 
-typedef BookingCatalog = ({List<Service> services, List<StaffMember> staff, List<ScheduleException> exceptions});
+typedef BookingCatalog = ({
+  List<Service> services,
+  List<Addon> addons,
+  List<StaffMember> staff,
+  List<ScheduleException> exceptions,
+});
 
 final bookingCatalogProvider = FutureProvider.autoDispose.family<BookingCatalog, String>((ref, bizId) async {
   final biz = bizRef(bizId);
-  final (services, staff, exceptions) = await (
+  final (services, addons, staff, exceptions) = await (
     biz.collection('services').get(),
+    biz.collection('addons').get(),
     biz.collection('staff').get(),
     biz.collection('scheduleExceptions').get(),
   ).wait;
@@ -34,6 +41,8 @@ final bookingCatalogProvider = FutureProvider.autoDispose.family<BookingCatalog,
         .where((s) => s.active)
         .toList()
       ..sort((a, b) => a.price.compareTo(b.price)),
+    addons: [for (final d in addons.docs) Addon.fromMap(d.id, d.data())].where((a) => a.active).toList()
+      ..sort((a, b) => a.name.compareTo(b.name)),
     staff: [for (final d in staff.docs) StaffMember.fromMap(d.id, d.data())].where((s) => s.active).toList(),
     exceptions: [for (final d in exceptions.docs) ScheduleException.fromMap(d.id, d.data())],
   );
@@ -57,6 +66,7 @@ Future<void> createOnlineBooking({
   required String bizId,
   required StaffMember staff,
   required List<Service> services,
+  required List<AddonLine> addons,
   required DateTime start,
   required String clientName,
   required String clientPhone,
@@ -65,7 +75,7 @@ Future<void> createOnlineBooking({
   final uid = (auth.currentUser ?? (await auth.signInAnonymously()).user!).uid;
   final biz = bizRef(bizId);
   final appt = biz.collection('appointments').doc();
-  final duration = services.fold<int>(0, (t, s) => t + s.duration);
+  final duration = totalDuration(services, addons);
   final dateKey = dayKey(start);
   final busyRef = biz.collection('busySlots').doc(dateKey);
   final range = BusyRange(staffId: staff.id, start: minuteOfDay(start), end: minuteOfDay(start) + duration, apptId: appt.id);
@@ -85,9 +95,9 @@ Future<void> createOnlineBooking({
       'staffName': staff.firstName,
       'serviceIds': [for (final s in services) s.id],
       'serviceNames': [for (final s in services) s.name],
-      'addons': const [],
+      'addons': [for (final a in addons) a.toMap()],
       'customExtras': const [],
-      'total': services.fold<int>(0, (t, s) => t + s.price),
+      'total': computeTotals(services: services, addons: addons, custom: const []).total,
       'start': Timestamp.fromDate(start),
       'end': Timestamp.fromDate(start.add(Duration(minutes: duration))),
       'status': 'pendiente',

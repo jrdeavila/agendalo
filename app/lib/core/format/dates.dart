@@ -59,6 +59,9 @@ const _days = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
+/// 1 → "Enero"
+String monthName(int month) => _cap(_months[month - 1]);
+
 /// "Domingo 20 de diciembre de 2026"
 String formatLongDate(DateTime instant) {
   final t = toBogota(instant);

@@ -5,6 +5,14 @@ import '../theme/aurea_tokens.dart';
 import '../theme/motion.dart';
 import 'aurea_icons.dart';
 
+/// Gradiente de `.gold-text`; lo comparten los textos y superficies con brillo.
+LinearGradient goldSheen(AureaColors c, {GradientTransform? transform}) => LinearGradient(
+      colors: [c.gold3, c.gold1, c.gold2, c.gold1, c.gold3],
+      stops: const [0, .4, .55, .78, 1],
+      tileMode: TileMode.repeated,
+      transform: transform,
+    );
+
 /// `.gold-text` (+ `.gold-shimmer`: el brillo recorre el texto cada 6 s).
 class GoldText extends StatefulWidget {
   const GoldText(this.text, {super.key, this.style, this.shimmer = false});
@@ -43,11 +51,7 @@ class _GoldTextState extends State<GoldText> with SingleTickerProviderStateMixin
           // background-size 220 %, background-position que avanza 0 → 220 %
           final w = rect.width * 2.2;
           final dx = -_c.value * w;
-          return LinearGradient(
-            colors: [c.gold3, c.gold1, c.gold2, c.gold1, c.gold3],
-            stops: const [0, .4, .55, .78, 1],
-            tileMode: TileMode.repeated,
-          ).createShader(Rect.fromLTWH(rect.left + dx, rect.top, w, rect.height));
+          return goldSheen(c).createShader(Rect.fromLTWH(rect.left + dx, rect.top, w, rect.height));
         },
         child: child,
       ),

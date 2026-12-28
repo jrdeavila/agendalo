@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,10 +7,13 @@ import '../../core/brand.dart';
 import '../../core/format/dates.dart';
 import '../../core/format/formatters.dart';
 import '../../core/ui/ui.dart';
+import '../../core/widgets/step_progress.dart';
 import '../../core/widgets/fields/glow_text_field.dart';
 import '../../data/models/models.dart';
 import '../../data/repos/appointments_repo.dart' show SlotTaken;
+import '../../domain/checkout.dart';
 import '../../domain/slots.dart';
+import 'booking_calendar.dart';
 import 'booking_repo.dart';
 
 /// Días hacia adelante que se pueden reservar.
@@ -17,6 +21,9 @@ const _daysAhead = 14;
 
 /// Margen mínimo entre ahora y la primera hora de hoy.
 const _leadMinutes = 30;
+
+const _stepLabels = ['Servicio', 'Profesional', 'Fecha', 'Datos'];
+const _stepTitles = ['¿Qué te vas a hacer?', '¿Con quién?', 'Elige día y hora', 'Tus datos'];
 
 /// /b/:slug: reserva pública en una sola página.
 class BookingScreen extends ConsumerStatefulWidget {
@@ -28,10 +35,13 @@ class BookingScreen extends ConsumerStatefulWidget {
 }
 
 class _BookingScreenState extends ConsumerState<BookingScreen> {
-  final _form = GlobalKey<FormState>();
+  final _scroll = ScrollController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _serviceIds = <String>{};
+  final _addonIds = <String>{};
+  int _step = 0;
+  bool _reverse = false;
   String? _staffId;
   String? _dateKey;
   int? _minute;
@@ -45,6 +55,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -53,10 +64,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         body: AureaBackground(
           child: SafeArea(
             child: SingleChildScrollView(
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 48),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 640),
+                  constraints: const BoxConstraints(maxWidth: 860),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children),
                 ),
               ),
@@ -87,8 +99,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     final catalog = ref.watch(bookingCatalogProvider(biz.id));
     final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Eyebrow('Reserva en línea'),
-      Text(biz.name, style: context.at.d(40, height: 1.1)),
-      if (biz.address != null) Text(biz.address!, style: TextStyle(color: c.muted)),
+      Text(biz.name, style: context.at.d(52, height: 1.1)),
+      if (biz.address != null) Text(biz.address!, style: TextStyle(color: c.muted, fontSize: 16)),
     ]);
 
     if (_done case final summary?) {
@@ -108,123 +120,173 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     };
   }
 
+  void _go(int step) {
+    setState(() {
+      _reverse = step < _step;
+      _step = step;
+    });
+    if (_scroll.hasClients) _scroll.animateTo(0, duration: Motion.medium, curve: Motion.gem);
+  }
+
+  /// Opciones grandes: dos columnas si caben, una en el celular.
+  Widget _grid(List<Widget> tiles) => LayoutBuilder(builder: (context, box) {
+        final width = box.maxWidth >= 520 ? (box.maxWidth - 12) / 2 : box.maxWidth;
+        return Wrap(spacing: 12, runSpacing: 12, children: [for (final t in tiles) SizedBox(width: width, child: t)]);
+      });
+
   List<Widget> _steps(BuildContext context, Business biz, BookingCatalog catalog) {
     final c = context.au;
-    final muted = TextStyle(color: c.muted);
+    final muted = TextStyle(color: c.muted, fontSize: 16);
     final services = catalog.services.where((s) => _serviceIds.contains(s.id)).toList();
-    final duration = services.fold<int>(0, (t, s) => t + s.duration);
-    final total = services.fold<int>(0, (t, s) => t + s.price);
+    final addons = [
+      for (final a in catalog.addons)
+        if (_addonIds.contains(a.id)) AddonLine.fromMap(a.toLine()),
+    ];
+    final duration = totalDuration(services, addons);
+    final total = computeTotals(services: services, addons: addons, custom: const []).total;
     final eligible = catalog.staff.where((m) => _serviceIds.every(m.serviceIds.contains)).toList();
     final staff = eligible.where((m) => m.id == _staffId).firstOrNull ?? (eligible.length == 1 ? eligible.first : null);
 
     final now = DateTime.now();
     final days = [for (var i = 0; i < _daysAhead; i++) bogotaMidnight(now).add(Duration(days: i))];
-    // Solo los días en que atiende el profesional; por defecto, el primero.
+    List<int> starts(String key, List<BusyRange> busy) => freeStarts(
+          blocks: blocksForDay(staff!, key, catalog.exceptions),
+          busy: busy,
+          staffId: staff.id,
+          duration: duration,
+          notBefore: key == dayKey(now) ? minuteOfDay(now) + _leadMinutes : null,
+        );
+    // Solo los días en que la cita cabe en el horario; por defecto, el primero.
     final openDays = staff == null
         ? const <String>[]
-        : [for (final d in days) if (blocksForDay(staff, dayKey(d), catalog.exceptions).isNotEmpty) dayKey(d)];
+        : [
+            for (final d in days)
+              if (starts(dayKey(d), const []).isNotEmpty) dayKey(d),
+          ];
     final dateKey = openDays.contains(_dateKey) ? _dateKey! : openDays.firstOrNull ?? dayKey(days.first);
 
-    Widget times() {
-      final busy = ref.watch(bookingBusyProvider((biz.id, dateKey)));
-      return AsyncValueView<List<BusyRange>>(
-        value: busy,
-        loading: const LoadingView(compact: true),
-        onRetry: () => ref.invalidate(bookingBusyProvider((biz.id, dateKey))),
-        data: (ranges) {
-          final starts = freeStarts(
-            blocks: blocksForDay(staff!, dateKey, catalog.exceptions),
-            busy: ranges,
-            staffId: staff.id,
-            duration: duration,
-            notBefore: dateKey == dayKey(now) ? minuteOfDay(now) + _leadMinutes : null,
-          );
-          if (starts.isEmpty) return Text('No quedan horas este día. Prueba con otro.', style: muted);
-          return Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final m in starts)
+    // La hora elegida solo vale mientras siga libre.
+    final busy = staff == null ? null : ref.watch(bookingBusyProvider((biz.id, dateKey)));
+    final ranges = busy?.value;
+    final minute = ranges != null && _minute != null && starts(dateKey, ranges).contains(_minute) ? _minute : null;
+    final startAt = minute == null ? null : parseDayKey(dateKey).add(Duration(minutes: minute));
+
+    // Hasta dónde se puede estar según lo elegido.
+    final reachable = services.isEmpty
+        ? 0
+        : staff == null
+            ? 1
+            : minute == null
+                ? 2
+                : 3;
+    final step = _step < reachable ? _step : reachable;
+
+    Widget servicesStep() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+          _grid([
+            for (final s in catalog.services)
               SelectTile(
-                dense: true,
-                label: formatHour(parseDayKey(dateKey).add(Duration(minutes: m))),
-                selected: _minute == m,
-                onTap: () => setState(() => _minute = m),
+                large: true,
+                label: s.name,
+                subtitle: '${formatCop(s.price)} · ${formatDuration(s.duration)}',
+                selected: _serviceIds.contains(s.id),
+                onTap: () => setState(() {
+                  _serviceIds.contains(s.id) ? _serviceIds.remove(s.id) : _serviceIds.add(s.id);
+                  if (_serviceIds.isEmpty) _addonIds.clear();
+                  _minute = null;
+                }),
+              ),
+          ]),
+          // Los adicionales se despliegan al elegir el primer servicio.
+          AnimatedSize(
+            duration: context.reduceMotion ? Duration.zero : Motion.long,
+            curve: Motion.gem,
+            alignment: Alignment.topCenter,
+            child: services.isEmpty || catalog.addons.isEmpty
+                ? const SizedBox(width: double.infinity)
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+                    Text('Adicionales (opcional)', style: context.at.d(26, height: 1.1)),
+                    _grid([
+                      for (final a in catalog.addons)
+                        SelectTile(
+                          large: true,
+                          label: a.name,
+                          subtitle: '+${formatCop(a.price)}${a.extraMinutes > 0 ? ' · +${formatDuration(a.extraMinutes)}' : ''}',
+                          selected: _addonIds.contains(a.id),
+                          onTap: () => setState(() {
+                            _addonIds.contains(a.id) ? _addonIds.remove(a.id) : _addonIds.add(a.id);
+                            _minute = null;
+                          }),
+                        ),
+                    ]),
+                  ]).pop(),
+          ),
+        ]);
+
+    Widget staffStep() => eligible.isEmpty
+        ? Text('Nadie hace todos esos servicios juntos. Elige menos o reserva por separado.', style: muted)
+        : _grid([
+            for (final m in eligible)
+              SelectTile(
+                large: true,
+                label: m.name,
+                subtitle: m.role,
+                selected: staff?.id == m.id,
+                onTap: () => setState(() {
+                  _staffId = m.id;
+                  _minute = null;
+                }),
               ),
           ]);
-        },
-      );
-    }
 
-    // La hora elegida solo vale mientras siga libre.
-    final busyNow = staff == null ? null : ref.watch(bookingBusyProvider((biz.id, dateKey))).value;
-    final minute = _minute != null &&
-            staff != null &&
-            busyNow != null &&
-            freeStarts(blocks: blocksForDay(staff, dateKey, catalog.exceptions), busy: busyNow, staffId: staff.id, duration: duration)
-                .contains(_minute)
-        ? _minute
-        : null;
-
-    return [
-      _Step(
-        title: '1. Elige el servicio',
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final s in catalog.services)
-            SelectTile(
-              label: s.name,
-              subtitle: '${formatCop(s.price)} · ${formatDuration(s.duration)}',
-              selected: _serviceIds.contains(s.id),
-              onTap: () => setState(() {
-                _serviceIds.contains(s.id) ? _serviceIds.remove(s.id) : _serviceIds.add(s.id);
-                _minute = null;
-              }),
-            ),
-        ]),
-      ),
-      if (services.isNotEmpty)
-        _Step(
-          title: '2. ¿Con quién?',
-          child: eligible.isEmpty
-              ? Text('Nadie hace todos esos servicios juntos. Elige menos o reserva por separado.', style: muted)
-              : Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final m in eligible)
+    Widget dateStep() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+          BookingCalendar(
+            days: days,
+            openKeys: openDays.toSet(),
+            selected: openDays.isEmpty ? null : dateKey,
+            onSelect: (key) => setState(() {
+              _dateKey = key;
+              _minute = null;
+            }),
+          ),
+          if (openDays.isEmpty)
+            Text('No hay días disponibles en las próximas dos semanas.', style: muted)
+          else ...[
+            Text(formatDayTitle(parseDayKey(dateKey)), style: context.at.d(26, height: 1.1)),
+            if (_error != null) Text(_error!, style: TextStyle(color: c.bad)),
+            AsyncValueView<List<BusyRange>>(
+              value: busy!,
+              loading: const LoadingView(compact: true),
+              onRetry: () => ref.invalidate(bookingBusyProvider((biz.id, dateKey))),
+              data: (ranges) {
+                final free = starts(dateKey, ranges);
+                if (free.isEmpty) return Text('No quedan horas este día. Prueba con otro.', style: muted);
+                return Wrap(spacing: 10, runSpacing: 10, children: [
+                  for (final m in free)
                     SelectTile(
-                      label: m.name,
-                      subtitle: m.role,
-                      selected: staff?.id == m.id,
+                      label: formatHour(parseDayKey(dateKey).add(Duration(minutes: m))),
+                      selected: _minute == m,
                       onTap: () => setState(() {
-                        _staffId = m.id;
-                        _minute = null;
+                        _minute = m;
+                        _error = null;
                       }),
                     ),
+                ]);
+              },
+            ),
+          ],
+        ]);
+
+    // Sin GlobalKey: durante la transición pueden convivir dos copias del paso.
+    Widget dataStep() => Form(
+          child: Builder(
+            builder: (form) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+              Tile(
+                padding: const EdgeInsets.all(18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+                  Text('${formatDayTitle(startAt!)}, ${formatHour(startAt)}', style: context.at.d(28, height: 1.1)),
+                  Text('Con ${staff!.firstName}', style: muted),
+                  Text([...services.map((s) => s.name), ...addons.map((a) => a.name)].join(' + '), style: muted),
                 ]),
-        ),
-      if (services.isNotEmpty && staff != null)
-        _Step(
-          title: '3. Día y hora',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final key in openDays)
-                SelectTile(
-                  dense: true,
-                  label: formatWeekdayShort(parseDayKey(key)),
-                  selected: key == dateKey,
-                  onTap: () => setState(() {
-                    _dateKey = key;
-                    _minute = null;
-                  }),
-                ),
-            ]),
-            times(),
-          ]),
-        ),
-      if (services.isNotEmpty && staff != null && minute != null)
-        _Step(
-          title: '4. Tus datos',
-          child: Form(
-            key: _form,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-              Text(
-                '${formatDayTitle(parseDayKey(dateKey))}, ${formatHour(parseDayKey(dateKey).add(Duration(minutes: minute)))} · ${formatCop(total)}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               GlowTextField(
                 label: 'Tu nombre',
@@ -247,17 +309,63 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 label: 'Reservar',
                 loading: _saving,
                 expand: true,
-                onPressed: () => _submit(biz, staff, services, parseDayKey(dateKey).add(Duration(minutes: minute))),
+                onPressed: () => _submit(Form.of(form), biz, staff, services, addons, startAt),
               ),
             ]),
           ),
+        );
+
+    return [
+      StepProgress(step: step, total: _stepLabels.length, labels: _stepLabels),
+      AnimatedSize(
+        duration: context.reduceMotion ? Duration.zero : Motion.medium,
+        curve: Motion.gem,
+        alignment: Alignment.topCenter,
+        child: PageTransitionSwitcher(
+          duration: context.reduceMotion ? Duration.zero : Motion.long,
+          reverse: _reverse,
+          layoutBuilder: (entries) => Stack(alignment: Alignment.topCenter, children: entries),
+          transitionBuilder: (child, a, s) => SharedAxisTransition(
+            animation: a,
+            secondaryAnimation: s,
+            transitionType: SharedAxisTransitionType.horizontal,
+            fillColor: Colors.transparent,
+            child: child,
+          ),
+          child: _Step(
+            key: ValueKey(step),
+            title: _stepTitles[step],
+            child: switch (step) { 0 => servicesStep(), 1 => staffStep(), 2 => dateStep(), _ => dataStep() },
+          ),
         ),
+      ),
+      if (services.isNotEmpty)
+        Text('${formatDuration(duration)} · ${formatCop(total)}',
+            textAlign: TextAlign.center, style: context.at.d(26, color: c.gold)),
+      Row(spacing: 12, children: [
+        if (step > 0) Expanded(child: AureaButton(label: 'Atrás', expand: true, onPressed: () => _go(step - 1))),
+        if (step < 3)
+          Expanded(
+            child: AureaButton.gold(
+              label: 'Continuar',
+              expand: true,
+              onPressed: reachable > step ? () => _go(step + 1) : null,
+            ),
+          ),
+      ]),
       Text('Reservas con ${Brand.name}', textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12)),
     ];
   }
 
-  Future<void> _submit(Business biz, StaffMember staff, List<Service> services, DateTime start) async {
-    if (_saving || !_form.currentState!.validate()) return;
+  Future<void> _submit(
+    FormState form,
+    Business biz,
+    StaffMember staff,
+    List<Service> services,
+    List<AddonLine> addons,
+    DateTime start,
+  ) async {
+    if (_saving || !form.validate()) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -267,6 +375,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         bizId: biz.id,
         staff: staff,
         services: services,
+        addons: addons,
         start: start,
         clientName: _name.text.trim(),
         clientPhone: normalizeColombianMobile(_phone.text)!,
@@ -279,6 +388,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           _minute = null;
           _error = '$e';
         });
+        _go(2);
       }
     } on FirebaseException catch (e) {
       if (mounted) {
@@ -293,14 +403,15 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 }
 
 class _Step extends StatelessWidget {
-  const _Step({required this.title, required this.child});
+  const _Step({super.key, required this.title, required this.child});
   final String title;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => AureaCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-          Text(title, style: context.at.d(24, height: 1.1)),
+        padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 20 : 32),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 20, children: [
+          Text(title, style: context.at.d(34, height: 1.1)),
           child,
         ]),
       );

@@ -17,6 +17,7 @@ class SelectTile extends StatefulWidget {
     this.subtitle,
     this.icon,
     this.dense = false,
+    this.large = false,
     this.enabled = true,
   });
 
@@ -25,6 +26,9 @@ class SelectTile extends StatefulWidget {
   final AI? icon;
   final bool selected;
   final bool dense;
+
+  /// Tarjeta amplia que ocupa todo el ancho (reserva pública).
+  final bool large;
   final bool enabled;
   final VoidCallback onTap;
 
@@ -55,32 +59,35 @@ class _SelectTileState extends State<SelectTile> {
               duration: Motion.fast,
               curve: Motion.gem,
               transform: Matrix4.translationValues(0, _hover && widget.enabled && !sel ? -1 : 0, 0),
-              padding: EdgeInsets.symmetric(horizontal: widget.dense ? 11 : 14, vertical: widget.dense ? 7 : 10),
+              padding: widget.large
+                  ? const EdgeInsets.symmetric(horizontal: 20, vertical: 18)
+                  : EdgeInsets.symmetric(horizontal: widget.dense ? 11 : 14, vertical: widget.dense ? 7 : 10),
               decoration: BoxDecoration(
                 color: sel ? c.gold1.withValues(alpha: .16) : c.surface,
                 borderRadius: BorderRadius.circular(ARadius.btn),
                 border: Border.all(color: sel ? c.gold1 : (_hover ? c.lineStrong : c.line), width: sel ? 1.5 : 1),
                 boxShadow: _hover && !sel ? c.shadow1 : null,
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+              child: Row(mainAxisSize: widget.large ? MainAxisSize.max : MainAxisSize.min, spacing: 8, children: [
                 if (widget.icon != null) AIcon(widget.icon!, size: 16, color: sel ? c.gold : c.muted),
                 Flexible(
+                  fit: widget.large ? FlexFit.tight : FlexFit.loose,
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(widget.label,
                         style: TextStyle(
-                          fontSize: widget.dense ? 13 : 14,
+                          fontSize: widget.large ? 18 : (widget.dense ? 13 : 14),
                           fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
                           color: c.ink,
                           fontFeatures: AureaText.tabular,
                         )),
                     if (widget.subtitle != null)
-                      Text(widget.subtitle!, style: TextStyle(fontSize: 12, color: c.muted, fontFeatures: AureaText.tabular)),
+                      Text(widget.subtitle!, style: TextStyle(fontSize: widget.large ? 14.5 : 12, color: c.muted, fontFeatures: AureaText.tabular)),
                   ]),
                 ),
                 AnimatedSwitcher(
                   duration: Motion.medium,
                   transitionBuilder: (child, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: child),
-                  child: sel ? AIcon(AI.check, key: const ValueKey(1), size: 16, color: c.gold) : const SizedBox(key: ValueKey(0)),
+                  child: sel ? AIcon(AI.check, key: const ValueKey(1), size: widget.large ? 22 : 16, color: c.gold) : const SizedBox(key: ValueKey(0)),
                 ),
               ]),
             ),
