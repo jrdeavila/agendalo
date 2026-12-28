@@ -10,3 +10,6 @@ service-account*.json
 .wrangler/
 .emulator-data/
 .tour-*.png
+
+# Claves de cuenta de servicio: nunca al repo
+*firebase-adminsdk*.json
