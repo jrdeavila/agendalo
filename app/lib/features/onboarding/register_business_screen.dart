@@ -28,7 +28,7 @@ enum BusinessCategory {
 }
 
 /// Registro del negocio en 3 pasos con transición SharedAxis entre pasos.
-/// Al finalizar crea el usuario y, en un batch, negocio + members + slugs + users (ver firestore.rules).
+/// Al finalizar ingresa con Google y, en un batch, negocio + members + slugs + users (ver firestore.rules).
 class RegisterBusinessScreen extends StatefulWidget {
   const RegisterBusinessScreen({super.key});
 
@@ -44,8 +44,6 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
   final _phone = TextEditingController();
   final _address = TextEditingController();
   final _owner = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
 
   int _step = 0;
   bool _reverse = false;
@@ -60,11 +58,12 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
   void initState() {
     super.initState();
     _name.addListener(() => setState(() {})); // vista previa del link en vivo
+    _owner.text = FirebaseAuth.instance.currentUser?.displayName ?? '';
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _address, _owner, _email, _password]) {
+    for (final c in [_name, _phone, _address, _owner]) {
       c.dispose();
     }
     super.dispose();
@@ -96,16 +95,20 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
   }
 
   Future<void> _create() async {
-    setState(() => _creating = true);
+    setState(() {
+      _creating = true;
+      _error = null;
+    });
     try {
-      final auth = FirebaseAuth.instance;
+      // Primero el ingreso: la ventana de Google debe salir directamente del toque.
+      final user = FirebaseAuth.instance.currentUser ?? (await signInWithGoogle()).user!;
       final db = FirebaseFirestore.instance;
-      final cred = await auth.createUserWithEmailAndPassword(
-        email: _email.text.trim(),
-        password: _password.text,
-      );
-      final user = cred.user!;
-      await user.updateDisplayName(_owner.text.trim());
+      // Una cuenta con negocio va a su panel: registrar otro taparía el que ya tiene.
+      final profile = await db.doc('users/${user.uid}').get();
+      if (profile.data()?['defaultBizId'] != null) {
+        if (mounted) context.go('/panel');
+        return;
+      }
 
       final slug = await _availableSlug(db, slugify(_name.text));
       final biz = db.collection('businesses').doc();
@@ -201,7 +204,11 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
                   ).pop(),
                 const SizedBox(height: 24),
                 AureaButton.gold(
-                  label: _step == 2 ? 'Crear mi negocio' : 'Continuar',
+                  label: _step < 2
+                      ? 'Continuar'
+                      : FirebaseAuth.instance.currentUser == null
+                          ? 'Crear mi negocio con Google'
+                          : 'Crear mi negocio',
                   trailingIcon: _step == 2 ? AI.sparkle : AI.chev,
                   loading: _creating,
                   expand: true,
@@ -301,22 +308,12 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
             validator: (v) => Validators.required(v, '¿Cómo te llamas?'),
           ),
           gap,
-          GlowTextField(
-            label: 'Correo',
-            icon: AI.mail,
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            validator: Validators.email,
-          ),
-          gap,
-          GlowTextField(
-            label: 'Contraseña',
-            icon: AI.lock,
-            controller: _password,
-            obscureText: true,
-            autofillHints: const [AutofillHints.newPassword],
-            validator: Validators.password,
+          Text(
+            switch (FirebaseAuth.instance.currentUser?.email) {
+              final email? => 'Entrarás con $email.',
+              null => 'Al crear el negocio eliges la cuenta de Google con la que vas a entrar.',
+            },
+            style: TextStyle(fontSize: 13, color: c.muted),
           ),
         ]);
     }

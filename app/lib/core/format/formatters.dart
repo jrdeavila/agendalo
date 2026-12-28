@@ -87,9 +87,6 @@ abstract final class Validators {
     return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(v.trim()) ? null : 'Ese correo no se ve bien';
   }
 
-  static String? password(String v) =>
-      v.length < 8 ? 'Mínimo 8 caracteres' : null;
-
   static String? phone(String v) =>
       normalizeColombianMobile(v) == null ? 'Debe ser un celular de 10 dígitos (3XX)' : null;
 

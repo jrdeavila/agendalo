@@ -78,13 +78,19 @@ class AppShell extends ConsumerWidget {
                       ),
                       child: noBusiness
                           ? PageFrame(
-                              child: EmptyView(
-                                title: 'Tu cuenta no tiene un negocio',
-                                message: 'Registra tu barbería o spa para empezar a usar la agenda.',
-                                icon: AI.store,
-                                actionLabel: 'Salir',
-                                onAction: () => FirebaseAuth.instance.signOut(),
-                              ),
+                              child: Column(children: [
+                                EmptyView(
+                                  title: 'Tu cuenta no tiene un negocio',
+                                  message: 'Registra tu barbería o spa para empezar a usar la agenda.',
+                                  icon: AI.store,
+                                  actionLabel: 'Registrar mi negocio',
+                                  onAction: () => go('/registro'),
+                                ),
+                                TextButton(
+                                  onPressed: () => FirebaseAuth.instance.signOut(),
+                                  child: const Text('Salir y usar otra cuenta'),
+                                ),
+                              ]),
                             )
                           : allowed
                           ? child

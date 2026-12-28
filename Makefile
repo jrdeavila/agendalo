@@ -20,15 +20,15 @@ test-jobs:
 	$(RUN) bash -c 'cd jobs && npm test'
 test-rules:  ## Tests de reglas (usa los emuladores si ya están corriendo; si no, los levanta)
 	$(RUN) bash -c 'cd firebase && if curl -s -o /dev/null localhost:8080; then FIRESTORE_EMULATOR_HOST=localhost:8080 node --test test/*.test.js; else npm test; fi'
-web:         ## App en http://localhost:8090 con hot restart (r / R en la terminal)
+web:         ## App en http://localhost:8090 contra PRODUCCIÓN (make web EMU=1 usa los emuladores)
 	# --no-web-experimental-hot-reload: con el formato nuevo (Flutter 3.44) solo la PRIMERA carga
 	# del navegador ejecuta main(); al recargar la página se queda en el splash para siempre.
-	$(DC) exec -it dev bash -c 'cd app && flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8090 --no-web-experimental-hot-reload'
+	$(DC) exec -it dev bash -c 'cd app && flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8090 --no-web-experimental-hot-reload $(if $(EMU),--dart-define=USE_EMULATORS=true)'
 build:       ## Build de producción (GitHub Pages: make build BASE_HREF=/agendalo/)
 	$(RUN) bash -c 'cd app && flutter build web --release --pwa-strategy=offline-first --base-href $(BASE_HREF)'
 emulators:   ## Emuladores Auth + Firestore + Hosting, UI en http://localhost:4000
 	$(DC) exec -it dev firebase emulators:start --project demo-citas --import=./.emulator-data --export-on-exit
-seed:        ## Datos de prueba en los emuladores (usuarios dueno@demo.co / demo1234, etc.)
+seed:        ## Datos de prueba en los emuladores (usuarios dueno@demo.co, etc.)
 	$(RUN) bash -c 'cd jobs && FIRESTORE_EMULATOR_HOST=localhost:8080 FIREBASE_AUTH_EMULATOR_HOST=localhost:9099 GCLOUD_PROJECT=demo-citas node seed-emulator.js'
 cloudinary-setup: ## Preset sin firma + fotos base en Cloudinary (claves en .env)
 	$(RUN) bash -c 'cd jobs && node cloudinary-setup.js'

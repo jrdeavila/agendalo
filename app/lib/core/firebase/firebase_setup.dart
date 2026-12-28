@@ -1,16 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 
 import 'firebase_options.dart';
 
-/// En debug se usan los emuladores locales (make emulators).
+/// Por defecto se conecta a producción (`agendalo-vdup`), también en debug.
+/// Emuladores (make emulators): --dart-define=USE_EMULATORS=true
 /// Para probar desde el celular en la misma red: --dart-define=EMULATOR_HOST=192.168.x.x
-const useEmulators = bool.fromEnvironment('USE_EMULATORS', defaultValue: kDebugMode);
+const useEmulators = bool.fromEnvironment('USE_EMULATORS');
 const emulatorHost = String.fromEnvironment('EMULATOR_HOST', defaultValue: 'localhost');
 
-/// Proyecto "demo-*": el emulador lo acepta sin proyecto real. En release se usa el proyecto real.
+/// Proyecto "demo-*": el emulador lo acepta sin proyecto real.
 const _demoOptions = FirebaseOptions(
   apiKey: 'demo-api-key',
   appId: '1:000000000000:web:0000000000000000',

@@ -20,7 +20,6 @@ const db = getFirestore(app);
 
 const BIZ = 'demo-barberia';
 const SLUG = 'el-mono';
-const PASSWORD = 'demo1234';
 const HISTORY_DAYS = 60;
 const FUTURE_DAYS = 14;
 
@@ -149,13 +148,18 @@ class Writer {
   async done() { this.flush(); await Promise.all(this.pending); return this.total; }
 }
 
+// La app solo ingresa con Google: cada usuario queda vinculado a ese proveedor para
+// que aparezca en la ventana de ingreso del emulador de Auth.
 async function upsertUser(u) {
-  const props = { email: u.email, password: PASSWORD, displayName: u.displayName, emailVerified: true };
+  const props = { email: u.email, displayName: u.displayName, emailVerified: true };
   try {
     await auth.updateUser(u.uid, props);
   } catch {
     await auth.createUser({ uid: u.uid, ...props });
   }
+  await auth.updateUser(u.uid, {
+    providerToLink: { providerId: 'google.com', uid: u.uid, email: u.email, displayName: u.displayName },
+  });
 }
 
 // Clientes que dejaron de venir hace N días (para que haya a quién recordarle volver).
@@ -311,7 +315,7 @@ async function main() {
   const writes = await w.done();
   console.log(`Sembrado en ${PROJECT}: ${count} citas (${HISTORY_DAYS} días atrás → ${FUTURE_DAYS} adelante), ` +
     `${clients.length} clientes (${due} por recordar), ${writes} escrituras. Hoy: ${keyOf(0)}.`);
-  console.log(`Usuarios (contraseña "${PASSWORD}"):`);
+  console.log('Usuarios (elegirlos en la ventana de Google del emulador):');
   for (const u of users) console.log(`  ${u.email.padEnd(18)} ${u.role ?? 'super-admin'}`);
 }
 
