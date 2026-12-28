@@ -5,6 +5,7 @@ import 'package:agendalo/domain/slots.dart';
 import 'package:agendalo/features/booking/booking_calendar.dart';
 import 'package:agendalo/features/booking/booking_repo.dart';
 import 'package:agendalo/features/booking/booking_screen.dart';
+import 'package:agendalo/features/booking/visitor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,8 @@ void main() {
     const block = [TimeBlock(8 * 60, 20 * 60)];
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        visitorProvider.overrideWith((ref) => Stream.value((uid: 'u1', google: true, name: 'Ana Daza', email: 'ana@demo.co'))),
+        visitorProfileProvider.overrideWith((ref) => Stream.value((name: null, phone: '+573001234567'))),
         bookingBusinessProvider.overrideWith(
             (ref, slug) => Stream.value(const Business(id: 'b', name: 'El Mono', slug: 'el-mono', status: 'active'))),
         bookingCatalogProvider.overrideWith((ref, id) async => (
@@ -65,6 +68,10 @@ void main() {
     await tap('Continuar');
     expect(find.text('Tus datos'), findsOneWidget);
     expect(find.text('Corte + Diseño'), findsOneWidget);
+    // Nombre de Google y celular guardado, sin escribirlos.
+    expect(find.text('Ana Daza'), findsOneWidget);
+    expect(find.textContaining('300'), findsWidgets);
+    expect(find.text('Entraste como ana@demo.co'), findsOneWidget);
     // Volver y avanzar sin esperar la transición no debe duplicar claves.
     await tester.tap(find.text('Atrás'));
     await tester.pump(const Duration(milliseconds: 50));

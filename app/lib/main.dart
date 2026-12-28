@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/brand.dart';
@@ -11,6 +12,8 @@ import 'shell/theme_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // URLs sin `#`: cada negocio tiene su ruta /n/<slug>/, que es el alcance de su app instalada.
+  usePathUrlStrategy();
   final (_, prefs) = await (initFirebase(), SharedPreferences.getInstance()).wait;
   runApp(ProviderScope(
     overrides: [prefsProvider.overrideWithValue(prefs)],

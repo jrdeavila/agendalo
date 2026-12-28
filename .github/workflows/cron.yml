@@ -37,3 +37,7 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
+          # La pública es la misma de app/lib/core/pwa/pwa.dart.
+          VAPID_PUBLIC_KEY: BIejNaoJRNzYq6mxCsuS97PUYvwFBlnxoGPp-XWmdrApYt6eMWSYKnhthLprvn8fAJnhLBPCjGgppgI_ZrV_o1E
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ vars.APP_URL }}

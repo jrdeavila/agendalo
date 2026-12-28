@@ -5,7 +5,7 @@ BASE_HREF ?= /
 # El contenedor no tiene salida IPv6: sin esto firebase-tools falla a ratos (auth.firebase.tools/attest).
 FB  := $(DC) exec -e NODE_OPTIONS=--dns-result-order=ipv4first
 
-.PHONY: up down shell deps test test-jobs test-rules web build emulators seed deploy-rules deploy login cloudinary-setup
+.PHONY: up down shell deps test test-jobs test-rules web pages build emulators seed deploy-rules deploy login cloudinary-setup
 
 up:          ## Construye y levanta el contenedor de desarrollo
 	$(DC) up -d --build
@@ -26,6 +26,10 @@ web:         ## App en http://localhost:8090 contra PRODUCCIÓN (make web EMU=1 
 	$(DC) exec -it dev bash -c 'cd app && flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8090 --no-web-experimental-hot-reload $(if $(EMU),--dart-define=USE_EMULATORS=true)'
 build:       ## Build de producción (GitHub Pages: make build BASE_HREF=/agendalo/)
 	$(RUN) bash -c 'cd app && flutter build web --release --pwa-strategy=offline-first --base-href $(BASE_HREF)'
+pages:       ## Como en producción (manifest por negocio) contra los emuladores: http://localhost:8788
+	$(RUN) bash -c 'cd app && flutter build web --release --base-href / --dart-define=USE_EMULATORS=true'
+	$(DC) exec -it dev npx --yes wrangler@4 pages dev app/build/web --ip 0.0.0.0 --port 8788 \
+	  --binding FIRESTORE_BASE="http://127.0.0.1:8080/v1/projects/demo-citas/databases/(default)/documents"
 emulators:   ## Emuladores Auth + Firestore + Hosting, UI en http://localhost:4000
 	$(DC) exec -it dev firebase emulators:start --project demo-citas --import=./.emulator-data --export-on-exit
 seed:        ## Datos de prueba en los emuladores (usuarios dueno@demo.co, etc.)

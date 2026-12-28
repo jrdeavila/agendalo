@@ -1,7 +1,8 @@
 import 'package:animations/animations.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/brand.dart';
 import '../../core/format/dates.dart';
@@ -13,8 +14,12 @@ import '../../data/models/models.dart';
 import '../../data/repos/appointments_repo.dart' show SlotTaken;
 import '../../domain/checkout.dart';
 import '../../domain/slots.dart';
+import '../auth/auth_providers.dart';
+import 'app_cards.dart';
 import 'booking_calendar.dart';
 import 'booking_repo.dart';
+import 'public_page.dart';
+import 'visitor.dart';
 
 /// Días hacia adelante que se pueden reservar.
 const _daysAhead = 14;
@@ -25,7 +30,7 @@ const _leadMinutes = 30;
 const _stepLabels = ['Servicio', 'Profesional', 'Fecha', 'Datos'];
 const _stepTitles = ['¿Qué te vas a hacer?', '¿Con quién?', 'Elige día y hora', 'Tus datos'];
 
-/// /b/:slug: reserva pública en una sola página.
+/// /n/:slug/reservar: reserva pública por pasos.
 class BookingScreen extends ConsumerStatefulWidget {
   const BookingScreen({super.key, required this.slug});
   final String slug;
@@ -52,6 +57,14 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   String? _done;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _prefill(ref.read(visitorProfileProvider).value);
+    });
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
@@ -59,23 +72,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     super.dispose();
   }
 
-  Widget _page(List<Widget> children) => Scaffold(
-        backgroundColor: Colors.transparent,
-        body: AureaBackground(
-          child: SafeArea(
-            child: SingleChildScrollView(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 48),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 860),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+  Widget _page(List<Widget> children) => PublicPage(controller: _scroll, children: children);
 
   Widget _notice(String title, String message, [AI icon = AI.store]) =>
       _page([EmptyView(icon: icon, title: title, message: message)]);
@@ -87,7 +84,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       AsyncData(value: null) => _notice('No encontramos este negocio', 'Revisa que el link esté completo.'),
       AsyncData(value: final biz?) when biz.blocked() =>
         _notice(biz.name, 'Por ahora no está recibiendo reservas en línea.', AI.clock),
-      AsyncData(value: final biz?) => _booking(context, biz),
+      AsyncData(value: final biz?) => Title(title: biz.name, color: context.au.gold, child: _booking(context, biz)),
       AsyncError(:final error) =>
         _page([ErrorView(error: error, onRetry: () => ref.invalidate(bookingBusinessProvider(widget.slug)))]),
       _ => _page(const [LoadingView()]),
@@ -95,29 +92,47 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 
   Widget _booking(BuildContext context, Business biz) {
-    final c = context.au;
     final catalog = ref.watch(bookingCatalogProvider(biz.id));
-    final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Eyebrow('Reserva en línea'),
-      Text(biz.name, style: context.at.d(52, height: 1.1)),
-      if (biz.address != null) Text(biz.address!, style: TextStyle(color: c.muted, fontSize: 16)),
-    ]);
+    final header = BusinessHeader(biz, eyebrow: 'Reserva en línea');
+    // Prellena lo guardado (o el nombre de Google) sin pisar lo que ya escribió.
+    ref.listen(visitorProfileProvider, (_, next) => _prefill(next.value));
+    ref.listen(visitorProvider, (_, next) => _prefill(ref.read(visitorProfileProvider).value));
+    final myAppointments = AureaButton(label: 'Ver mis citas', expand: true, onPressed: () => context.go('/n/${widget.slug}/mis-citas'));
 
     if (_done case final summary?) {
       return _page([
         header,
         EmptyView(icon: AI.check, title: '¡Solicitud enviada!', message: '$summary\nEl negocio te confirmará por WhatsApp.'),
+        BusinessAppCard(business: biz),
+        myAppointments,
       ]);
     }
 
     return switch (catalog) {
       AsyncData(:final value) when value.services.isEmpty || value.staff.isEmpty =>
         _notice(biz.name, 'Todavía no ha publicado sus servicios y horarios.', AI.clock),
-      AsyncData(:final value) => _page([header, ..._steps(context, biz, value)]),
+      AsyncData(:final value) => _page([header, ..._steps(context, biz, value), if (ref.watch(visitorProvider).value != null) myAppointments]),
       AsyncError(:final error) =>
         _page([header, ErrorView(error: error, onRetry: () => ref.invalidate(bookingCatalogProvider(biz.id)))]),
       _ => _page([header, const LoadingView()]),
     };
+  }
+
+  void _prefill(({String? name, String? phone})? profile) {
+    final name = profile?.name ?? ref.read(visitorProvider).value?.name;
+    if (_name.text.isEmpty && name != null && name.isNotEmpty) _name.text = name;
+    final phone = profile?.phone;
+    if (_phone.text.isEmpty && phone != null) {
+      _phone.text = const ColombianPhoneFormatter()
+          .formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: phone.replaceFirst('+57', '')))
+          .text;
+    }
+  }
+
+  Future<void> _forget() async {
+    await FirebaseAuth.instance.signOut();
+    _name.clear();
+    _phone.clear();
   }
 
   void _go(int step) {
@@ -277,6 +292,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         ]);
 
     // Sin GlobalKey: durante la transición pueden convivir dos copias del paso.
+    final visitor = ref.watch(visitorProvider).value;
+
     Widget dataStep() => Form(
           child: Builder(
             builder: (form) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
@@ -288,6 +305,15 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   Text([...services.map((s) => s.name), ...addons.map((a) => a.name)].join(' + '), style: muted),
                 ]),
               ),
+              if (visitor?.google ?? false)
+                Text('Entraste como ${visitor!.email}', style: muted)
+              else
+                GoogleButton(onContinue: continueWithGoogle, errorMessage: authErrorMessage),
+              if (visitor != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(onPressed: _forget, child: const Text('No soy yo')),
+                ),
               GlowTextField(
                 label: 'Tu nombre',
                 icon: AI.user,
@@ -380,6 +406,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         clientName: _name.text.trim(),
         clientPhone: normalizeColombianMobile(_phone.text)!,
       );
+      // La reserva ya quedó: si esto falla solo se vuelven a pedir los datos.
+      saveVisitorProfile(name: _name.text.trim(), phone: normalizeColombianMobile(_phone.text)!).ignore();
       if (!mounted) return;
       setState(() => _done = '${formatDayTitle(start)}, ${formatHour(start)} con ${staff.firstName}.');
     } on SlotTaken catch (e) {

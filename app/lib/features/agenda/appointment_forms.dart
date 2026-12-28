@@ -831,6 +831,18 @@ Tone statusTone(ApptStatus s) => switch (s) {
       ApptStatus.noAsistio => Tone.bad,
     };
 
+/// Mensaje de WhatsApp para recordar una cita.
+String appointmentReminderText(Appointment a, String? businessName) =>
+    'Hola ${a.clientName.split(' ').first}, te recordamos tu cita en ${businessName ?? 'nuestro negocio'} '
+    '${formatDayTitle(a.start).toLowerCase()} a las ${formatHour(a.start)} (${a.servicesLabel}). ¡Te esperamos!';
+
+/// Qué avisos ha recibido el cliente de una cita próxima.
+(String, Tone) reminderStatus(Appointment a) => a.whatsappReminderAt != null
+    ? ('Recordada por WhatsApp', Tone.ok)
+    : a.pushDelivered
+        ? ('Push enviado', Tone.ok)
+        : ('Sin push', Tone.warn);
+
 Future<void> openAppointmentDrawer(BuildContext context, WidgetRef ref, Appointment a) => showSideDrawer(
       context,
       eyebrow: 'Cita · ${a.source == 'online' ? 'reserva online' : 'agendada en el panel'}',
@@ -865,8 +877,7 @@ class _AppointmentDetail extends ConsumerWidget {
       f();
     }
 
-    final reminder = 'Hola $first, te recordamos tu cita en ${biz?.name ?? 'nuestro negocio'} '
-        '${formatDayTitle(a.start).toLowerCase()} a las ${formatHour(a.start)} (${a.servicesLabel}). ¡Te esperamos!';
+    final reminder = appointmentReminderText(a, biz?.name);
 
     return ListView(padding: const EdgeInsets.all(20), children: [
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -910,8 +921,7 @@ class _AppointmentDetail extends ConsumerWidget {
           _DetailRow(AI.cash, 'Total', formatCop(a.total)),
           if (a.paymentMethod != null) _DetailRow(AI.card, 'Pago', paymentMethods[a.paymentMethod] ?? a.paymentMethod!),
           if (a.notes.isNotEmpty) _DetailRow(AI.edit, 'Notas', a.notes),
-          _DetailRow(AI.bell, 'Recordatorios',
-              '${a.reminder24hSent ? '✓' : '·'} 24 h antes   ${a.reminder2hSent ? '✓' : '·'} 2 h antes'),
+          if (a.status.isOpen) _DetailRow(AI.bell, 'Recordatorio', reminderStatus(a).$1),
         ]),
       ).reveal(2),
       const SizedBox(height: 20),
@@ -922,7 +932,10 @@ class _AppointmentDetail extends ConsumerWidget {
           AureaButton.gold(icon: AI.cash, label: 'Completar y cobrar', onPressed: () => then(() => openCheckout(hostContext, ref, a))),
         if (a.status.isOpen) ...[
           AureaButton(icon: AI.repeat, label: 'Reprogramar', onPressed: () => then(() => openReschedule(hostContext, ref, a))),
-          AureaButton(icon: AI.chat, label: 'Recordar por WhatsApp', onPressed: () => openWhatsApp(a.clientPhone, reminder)),
+          AureaButton(icon: AI.chat, label: 'Recordar por WhatsApp', onPressed: () async {
+            await openWhatsApp(a.clientPhone, reminder);
+            await repo.markWhatsAppReminded(a.id);
+          }),
           if (a.start.isBefore(DateTime.now()))
             AureaButton(
               icon: AI.ban,

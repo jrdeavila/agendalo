@@ -395,6 +395,9 @@ class Appointment {
     this.notes = '',
     this.reminder24hSent = false,
     this.reminder2hSent = false,
+    this.reminder24hPush,
+    this.reminder2hPush,
+    this.whatsappReminderAt,
   });
 
   final String id;
@@ -419,6 +422,13 @@ class Appointment {
   final String notes;
   final bool reminder24hSent;
   final bool reminder2hSent;
+
+  /// Lo que hizo el cron con cada aviso: `enviado` | `sin_push` (null = aún no le tocaba).
+  final String? reminder24hPush;
+  final String? reminder2hPush;
+  final DateTime? whatsappReminderAt;
+
+  bool get pushDelivered => reminder24hPush == 'enviado' || reminder2hPush == 'enviado';
 
   int get minutes => end.difference(start).inMinutes;
   String get servicesLabel => serviceNames.join(' + ');
@@ -452,6 +462,9 @@ class Appointment {
       notes: m['notes'] as String? ?? '',
       reminder24hSent: m['reminder24hSent'] as bool? ?? false,
       reminder2hSent: m['reminder2hSent'] as bool? ?? false,
+      reminder24hPush: m['reminder24hPush'] as String?,
+      reminder2hPush: m['reminder2hPush'] as String?,
+      whatsappReminderAt: _ts(m['whatsappReminderAt']),
     );
   }
 }

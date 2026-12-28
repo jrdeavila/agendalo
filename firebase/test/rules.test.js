@@ -307,3 +307,30 @@ test('anónimo: no registra negocios', async () => {
   b.set(doc(db, 'slugs/spam'), { bizId: 'b8' });
   await assertFails(b.commit());
 });
+
+const sub = (uid, over = {}) => ({
+  uid, endpoint: 'https://fcm.googleapis.com/fcm/send/abc', p256dh: 'clave', auth: 'secreto',
+  createdAt: serverTimestamp(), ...over,
+});
+
+test('push: cada cliente guarda solo su suscripción; el equipo la lee', async () => {
+  const ref = (uid) => doc(as(uid), `businesses/${BIZ}/pushSubs/s1`);
+  await assertFails(setDoc(ref('cliente'), sub('otro')));
+  await assertSucceeds(setDoc(ref('cliente'), sub('cliente')));
+  await assertSucceeds(getDoc(ref('cliente')));
+  await assertSucceeds(getDoc(ref('staff1')));
+  await assertFails(getDoc(ref('curioso')));
+  await assertFails(getDoc(ref('intruder')));
+});
+
+test('push: el endpoint solo puede ser de un servicio push conocido', async () => {
+  const ref = doc(as('cliente'), `businesses/${BIZ}/pushSubs/s2`);
+  await assertFails(setDoc(ref, sub('cliente', { endpoint: 'https://atacante.example/x' })));
+  await assertFails(setDoc(ref, sub('cliente', { endpoint: 'https://fcm.googleapis.com.atacante.example/x' })));
+  await assertSucceeds(setDoc(ref, sub('cliente', { endpoint: 'https://web.push.apple.com/QWER' })));
+});
+
+test('perfil: cada quien guarda su nombre y celular', async () => {
+  await assertSucceeds(setDoc(doc(as('cliente'), 'users/cliente'), { clientName: 'Ana', clientPhone: '+573001234567' }, { merge: true }));
+  await assertFails(getDoc(doc(as('curioso'), 'users/cliente')));
+});

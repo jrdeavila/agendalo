@@ -18,6 +18,7 @@ services:
       - "8080:8080"   # Firestore emulator
       - "9099:9099"   # Auth emulator
       - "5000:5000"   # Hosting emulator
+      - "8788:8788"   # make pages (Cloudflare Pages local)
       - "9005:9005"   # firebase login --no-localhost
     tty: true
     stdin_open: true

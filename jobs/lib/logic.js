@@ -50,26 +50,27 @@ export function formatDayLabel(date, now) {
     .format(date);
 }
 
-export function reminderMessage(kind, { businessName, serviceName, start, now, slug }) {
+// El nombre del negocio va en el título: quien reserva en dos sitios los distingue de un vistazo.
+export function reminderMessage(kind, { businessName, serviceName, start, now, slug, apptId }) {
   const when = `${formatDayLabel(start, now)} a las ${formatTime(start)}`;
-  const title = kind === '2h' ? `¡Tu cita es en un rato! ⏰` : `Recordatorio de tu cita 📅`;
+  const title = `${businessName} · ${kind === '2h' ? 'tu cita es en un rato ⏰' : 'recordatorio de tu cita 📅'}`;
   const body = `${serviceName ?? 'Tu cita'} en ${businessName}, ${when}.`;
-  return { title, body, link: `/b/${slug}/mis-citas` };
+  return { title, body, link: `/n/${slug}/mis-citas`, tag: `cita-${apptId}` };
 }
 
-export function rebookMessage({ businessName, clientName, serviceName, slug, serviceId }) {
+export function rebookMessage({ businessName, clientName, serviceName, slug }) {
   const first = (clientName ?? '').trim().split(/\s+/)[0];
-  const title = `${first ? first + ', ' : ''}¿agendamos tu próxima cita? ✂️`;
+  const title = `${businessName} · ${first ? first + ', ' : ''}¿agendamos tu próxima cita? ✂️`;
   const body = serviceName
     ? `Ya es momento de tu ${serviceName.toLowerCase()} en ${businessName}. Reserva en segundos.`
     : `Ya es momento de volver a ${businessName}. Reserva en segundos.`;
-  const link = `/b/${slug}${serviceId ? `?service=${encodeURIComponent(serviceId)}` : ''}`;
-  return { title, body, link };
+  return { title, body, link: `/n/${slug}/reservar`, tag: `volver-${slug}` };
 }
 
-/** Códigos de FCM que indican que el token ya no sirve y debe borrarse. */
-export const DEAD_TOKEN_CODES = new Set([
-  'messaging/registration-token-not-registered',
-  'messaging/invalid-registration-token',
-  'messaging/invalid-argument',
-]);
+/** Ícono del aviso: el logo del negocio si es de nuestro Cloudinary. */
+export function notificationIcon(logo) {
+  const cloud = 'https://res.cloudinary.com/yfyo77ma/image/upload/';
+  return logo?.startsWith(cloud)
+    ? `${cloud}c_pad,b_rgb:FAF6EE,w_192,h_192,f_png/${logo.slice(cloud.length)}`
+    : '/icons/Icon-192.png';
+}

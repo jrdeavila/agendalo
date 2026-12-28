@@ -62,13 +62,14 @@ test('mensaje de recordatorio', () => {
     start: new Date(now.getTime() + 24 * H), now, slug: 'el-mono',
   });
   assert.match(m.body, /Corte clásico en Barbería El Mono, mañana a las 10:00/);
-  assert.equal(m.link, '/b/el-mono/mis-citas');
+  assert.equal(m.link, '/n/el-mono/mis-citas');
+  assert.match(m.title, /^Barbería El Mono · /);
 });
 
-test('mensaje de sugerencia con deep link al servicio', () => {
+test('mensaje de sugerencia lleva a reservar en ese negocio', () => {
   const m = rebookMessage({
     businessName: 'Spa Luna', clientName: 'María José Pérez', serviceName: 'Manicure', slug: 'spa-luna', serviceId: 'svc 1',
   });
-  assert.equal(m.title, 'María, ¿agendamos tu próxima cita? ✂️');
-  assert.equal(m.link, '/b/spa-luna?service=svc%201');
+  assert.equal(m.title, 'Spa Luna · María, ¿agendamos tu próxima cita? ✂️');
+  assert.equal(m.link, '/n/spa-luna/reservar');
 });

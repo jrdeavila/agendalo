@@ -167,7 +167,7 @@ class _BusinessCard extends ConsumerWidget {
           Expanded(child: Text(biz.name, style: context.at.d(24, height: 1.1))),
           StatusChip(label, tone: tone),
         ]),
-        Text('/b/${biz.slug} · ${biz.category}', style: muted),
+        Text('/n/${biz.slug} · ${biz.category}', style: muted),
         if (owner != null) Text('${owner.name} · ${owner.email}', style: const TextStyle(fontSize: 13)),
         if (biz.whatsapp != null) Text(biz.whatsapp!, style: muted),
         if (biz.address != null) Text(biz.address!, style: muted),

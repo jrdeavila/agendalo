@@ -169,6 +169,21 @@ service cloud.firestore {
           && (resource == null || resource.data.lastBookingAt < request.time - duration.value(2, 'm'));
       }
 
+      // Suscripciones push de los clientes para este negocio. El cron las usa para avisar.
+      // El endpoint se limita a los servicios push de los navegadores: el cron le hace un POST.
+      match /pushSubs/{subId} {
+        allow read: if canOperate(bizId) || (signedIn() && resource.data.uid == uid());
+        allow create, update: if signedIn()
+          && request.resource.data.uid == uid()
+          && request.resource.data.keys().hasOnly(['uid', 'endpoint', 'p256dh', 'auth', 'createdAt'])
+          && request.resource.data.endpoint is string && request.resource.data.endpoint.size() < 1000
+          && request.resource.data.endpoint.matches('^https://(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|[a-z0-9.-]+[.]push[.]apple[.]com|[a-z0-9.-]+[.]notify[.]windows[.]com)/.*')
+          && request.resource.data.p256dh is string && request.resource.data.p256dh.size() < 200
+          && request.resource.data.auth is string && request.resource.data.auth.size() < 100
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && resource.data.uid == uid();
+      }
+
       // Datos personales: solo el equipo del negocio.
       match /clients/{clientId} {
         allow read, write: if canOperate(bizId);

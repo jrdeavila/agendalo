@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/dates.dart';
+import '../../core/pwa/pwa.dart';
 import '../../data/models/models.dart';
 import '../../data/repos/appointments_repo.dart' show SlotTaken;
 import '../../data/repos/clients_repo.dart';
@@ -60,7 +61,29 @@ final bookingBusyProvider =
       .map((s) => _ranges((s.data()?['slots'] as List?) ?? const []));
 });
 
-/// Crea la cita "pendiente". El cliente no necesita cuenta: usa una sesión anónima.
+/// Citas de un cliente en un negocio (las reglas solo le dejan ver las suyas).
+final myAppointmentsProvider = StreamProvider.autoDispose.family<List<Appointment>, (String, String)>((ref, key) {
+  return bizRef(key.$1)
+      .collection('appointments')
+      .where('clientUid', isEqualTo: key.$2)
+      .orderBy('start', descending: true)
+      .limit(30)
+      .snapshots()
+      .map((s) => [for (final d in s.docs) Appointment.fromMap(d.id, d.data())]);
+});
+
+/// Guarda dónde avisarle a este cliente sobre las citas de este negocio.
+Future<void> savePushSubscription(String bizId, PushSubscription sub) async {
+  await bizRef(bizId).collection('pushSubs').doc(sub.id).set({
+    'uid': FirebaseAuth.instance.currentUser!.uid,
+    'endpoint': sub.endpoint,
+    'p256dh': sub.p256dh,
+    'auth': sub.auth,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+}
+
+/// Crea la cita "pendiente". El cliente no necesita cuenta: si no entró con Google usa una sesión anónima.
 /// La forma de cada escritura la exige firestore.rules (isValidOnlineBooking y busySlots).
 Future<void> createOnlineBooking({
   required String bizId,

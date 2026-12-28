@@ -150,6 +150,9 @@ class AppointmentsRepo {
     await batch.commit();
   }
 
+  Future<void> markWhatsAppReminded(String apptId) =>
+      _biz.collection('appointments').doc(apptId).update({'whatsappReminderAt': FieldValue.serverTimestamp()});
+
   /// Cancela y libera el horario.
   Future<void> cancel(Appointment a) async {
     final batch = db.batch()
@@ -202,6 +205,10 @@ class AppointmentsRepo {
         'staffName': staff.firstName,
         'reminder24hSent': false,
         'reminder2hSent': false,
+        // La hora cambió: hay que volver a avisar.
+        'reminder24hPush': FieldValue.delete(),
+        'reminder2hPush': FieldValue.delete(),
+        'whatsappReminderAt': FieldValue.delete(),
       });
       if (oldKey == newKey) {
         final kept = busy.where((r) => r.apptId != a.id).map((r) => r.toMap()).toList();

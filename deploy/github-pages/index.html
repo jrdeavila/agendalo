@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agéndalo se mudó</title>
+</head>
+<body>
+  <p>Agéndalo tiene una dirección nueva. <a id="ir" href="__APP_URL__">Continuar</a></p>
+  <script>
+    // Los enlaces viejos eran #/b/<slug> o #/panel…
+    var path = location.hash.replace(/^#/, '');
+    var booking = path.match(/^\/b\/([a-z0-9-]+)/);
+    var target = '__APP_URL__' + (booking ? '/n/' + booking[1] + '/reservar' : path.indexOf('/panel') === 0 ? path : '/');
+    document.getElementById('ir').href = target;
+    location.replace(target);
+  </script>
+</body>
+</html>

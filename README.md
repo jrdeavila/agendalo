@@ -25,10 +25,22 @@ make shell     # bash dentro del contenedor (flutter test, flutter analyze…)
 ```
 
 ## Producción
-- **App:** https://jrdeavila.github.io/agendalo/ (GitHub Pages; `.github/workflows/pages.yml` publica en cada push a `main`).
+- **App:** Cloudflare Pages (`.github/workflows/pages.yml` publica en cada push a `main` cuando existe la variable `APP_URL`).
+  GitHub Pages queda solo como redirección de los enlaces viejos.
 - **Firebase:** proyecto `agendalo-vdup` (plan Spark, Firestore en `nam5`). Config web en `app/lib/core/firebase/firebase_options.dart`.
   La app usa el proyecto real también en debug; los emuladores son opcionales (`make web EMU=1`).
-- **Ingreso:** el equipo, solo con Google. Los clientes reservan sin cuenta en `/#/b/<link>` (sesión anónima).
+- **Ingreso:** el equipo, con Google en `/panel`. Los clientes reservan en `/n/<link>/reservar`, sin cuenta o con Google (opcional).
+- **App por negocio:** `functions/n/[slug]/[[path]].js` entrega el manifest (nombre y logo) y el `index.html` de cada negocio,
+  así cada uno se instala y notifica por separado. Se prueba en local con `make pages` (http://localhost:8788).
+- **Avisos:** Web Push (VAPID). Los envía `jobs/` a las citas **confirmadas** de quien activó los avisos;
+  a los demás se les escribe desde Recordatorios → "Citas por recordar" (WhatsApp).
+
+### Poner en marcha (una vez)
+1. Cloudflare: crear un proyecto Pages (Direct Upload) y un token con permiso *Cloudflare Pages: Edit*.
+2. GitHub: secretos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `FIREBASE_SERVICE_ACCOUNT` y `VAPID_PRIVATE_KEY`
+   (está en `.env`); variables `APP_URL` (p. ej. `https://agendalo-670.pages.dev`) y, si el proyecto no se llama `agendalo`, `CF_PAGES_PROJECT`.
+3. Firebase Authentication → dominios autorizados: agregar el dominio de Cloudflare.
+4. `make deploy-rules`, publicar y `gh workflow enable cron.yml`.
 
 ```bash
 make login          # firebase login dentro del contenedor (una vez)
@@ -45,11 +57,10 @@ make build BASE_HREF=/agendalo/   # mismo build que publica la Action
   `make cloudinary-setup`. El secret nunca va a la app ni al repo.
 
 Pasos manuales en la consola (ya hechos una vez, por si se recrea el proyecto):
-1. Authentication → activar **Google** y **Anónimo** (dejar desactivado Correo/contraseña) y agregar `jrdeavila.github.io` a dominios autorizados.
+1. Authentication → activar **Google** y **Anónimo** (dejar desactivado Correo/contraseña) y agregar el dominio publicado a dominios autorizados.
 2. Cuentas de servicio → generar clave JSON → `gh secret set FIREBASE_SERVICE_ACCOUNT < clave.json`
    (nunca subirla al repo) y luego `gh workflow enable cron.yml`.
-3. Cloud Messaging → Web Push certificates → par de claves VAPID (para cuando la app registre push).
-4. Crear el documento `platformAdmins/{tuUid}` para tener acceso de super-admin (panel en `/#/admin`: activar y suspender negocios).
+3. Crear el documento `platformAdmins/{tuUid}` para tener acceso de super-admin (panel en `/#/admin`: activar y suspender negocios).
    Cada negocio nuevo tiene 15 días de prueba; al vencer queda bloqueado hasta activarlo.
 
 ## Probar el cron sin enviar nada

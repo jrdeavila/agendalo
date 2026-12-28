@@ -9,6 +9,7 @@ import '../../features/admin/admin_screen.dart';
 import '../../features/agenda/agenda_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/booking/booking_screen.dart';
+import '../../features/booking/my_appointments_screen.dart';
 import '../../features/cash/cash_screen.dart';
 import '../../features/clients/clients_screen.dart';
 import '../../features/credits/credits_screen.dart';
@@ -49,20 +50,28 @@ final _shellKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
 GoRoute _module(String path, Widget Function(GoRouterState s) build) =>
     GoRoute(path: path, pageBuilder: (c, s) => viewInPage(s, build(s)));
 
-// /b/:slug es la reserva pública: no exige sesión.
+// /n/:slug/… es la parte pública de cada negocio: no exige sesión.
 GoRouter buildRouter() => GoRouter(
       initialLocation: '/',
       refreshListenable: _AuthRefresh(),
       redirect: (context, state) {
         final loc = state.matchedLocation;
-        if ((loc.startsWith('/panel') || loc == '/admin') && !_isStaffSignedIn) return '/';
-        if (loc == '/' && _isStaffSignedIn) return '/panel';
+        const login = '/panel/ingreso';
+        if (loc == '/') return _isStaffSignedIn ? '/panel' : login;
+        if (loc == login) return _isStaffSignedIn ? '/panel' : null;
+        if ((loc.startsWith('/panel') || loc == '/admin') && !_isStaffSignedIn) return login;
         return null;
       },
       routes: [
-        GoRoute(path: '/', pageBuilder: (c, s) => fadeThroughPage(s, const LoginScreen())),
+        GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()), // siempre redirige
+        GoRoute(path: '/panel/ingreso', pageBuilder: (c, s) => fadeThroughPage(s, const LoginScreen())),
         GoRoute(path: '/registro', pageBuilder: (c, s) => sharedAxisPage(s, const RegisterBusinessScreen())),
-        GoRoute(path: '/b/:slug', pageBuilder: (c, s) => fadeThroughPage(s, BookingScreen(slug: s.pathParameters['slug']!))),
+        // Enlaces anteriores y la raíz de cada negocio.
+        GoRoute(path: '/b/:slug', redirect: (_, s) => '/n/${s.pathParameters['slug']}/reservar'),
+        GoRoute(path: '/n/:slug', redirect: (_, s) => s.uri.pathSegments.where((p) => p.isNotEmpty).length == 2 ? '/n/${s.pathParameters['slug']}/reservar' : null, routes: [
+          GoRoute(path: 'reservar', pageBuilder: (c, s) => fadeThroughPage(s, BookingScreen(slug: s.pathParameters['slug']!))),
+          GoRoute(path: 'mis-citas', pageBuilder: (c, s) => fadeThroughPage(s, MyAppointmentsScreen(slug: s.pathParameters['slug']!))),
+        ]),
         GoRoute(path: '/admin', pageBuilder: (c, s) => fadeThroughPage(s, const AdminScreen())),
         ShellRoute(
           navigatorKey: _shellKey,

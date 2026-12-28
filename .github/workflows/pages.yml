@@ -1,4 +1,4 @@
-name: Publicar en GitHub Pages
+name: Publicar en Cloudflare Pages
 
 on:
   push:
@@ -15,12 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  cloudflare:
+    # Sin la variable APP_URL (p. ej. https://agendalo.pages.dev) no se toca nada.
+    if: vars.APP_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -28,20 +27,31 @@ jobs:
           channel: stable
           flutter-version: 3.44.0
           cache: true
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
-      - run: flutter build web --release --pwa-strategy=offline-first --base-href "/${{ github.event.repository.name }}/"
-      - uses: actions/upload-pages-artifact@v3
+      - run: flutter pub get && flutter analyze && flutter test
+        working-directory: app
+      - run: flutter build web --release --pwa-strategy=offline-first --base-href /
+        working-directory: app
+      # Se ejecuta desde la raíz para incluir functions/.
+      - uses: cloudflare/wrangler-action@v3
         with:
-          path: app/build/web
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy app/build/web --project-name=${{ vars.CF_PAGES_PROJECT || 'agendalo' }} --branch=main
 
-  deploy:
-    needs: build
+  # GitHub Pages queda solo como redirección de los enlaces ya compartidos.
+  redirect:
+    needs: cloudflare
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - run: sed -i "s|__APP_URL__|${APP_URL%/}|g" deploy/github-pages/index.html
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: deploy/github-pages
       - id: deployment
         uses: actions/deploy-pages@v4

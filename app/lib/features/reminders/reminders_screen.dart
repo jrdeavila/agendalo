@@ -12,8 +12,9 @@ import '../../shell/app_shell.dart';
 import '../../shell/overlays.dart';
 import '../agenda/appointment_forms.dart';
 import '../shared_providers.dart';
+import 'upcoming_reminders_card.dart';
 
-/// Recordatorios: clientes a los que toca invitar a volver + estado de recordatorios de citas.
+/// Recordatorios: citas próximas por avisar y clientes a los que toca invitar a volver.
 class RemindersScreen extends ConsumerWidget {
   const RemindersScreen({super.key});
 
@@ -24,7 +25,6 @@ class RemindersScreen extends ConsumerWidget {
     final due = ref.watch(dueClientsProvider);
     final biz = ref.watch(businessProvider).value;
     final now = DateTime.now();
-    final week = ref.watch(upcomingWeekProvider);
     final soonClients = (clientsAsync.value ?? const [])
         .where((x) => x.nextSuggestedAt != null && x.nextSuggestedAt!.isAfter(now) && x.nextSuggestedAt!.difference(now).inDays <= 7)
         .toList()
@@ -49,6 +49,8 @@ class RemindersScreen extends ConsumerWidget {
             detail: 'Enviados por notificación push',
           ),
         ]).reveal(0),
+        // Primero lo urgente: las citas de las próximas 48 horas.
+        const UpcomingRemindersCard().reveal(1),
         SplitRow(
           left: AureaCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -107,34 +109,6 @@ class RemindersScreen extends ConsumerWidget {
                     ),
               ]),
             ).reveal(2),
-            AureaCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const CardTitle(eyebrow: 'Citas', title: 'Recordatorios de citas'),
-                Text('Se envían solos por push 24 h y 2 h antes a quien reservó con la app.', style: TextStyle(fontSize: 13, color: c.muted)),
-                const SizedBox(height: 12),
-                AsyncValueView<List<Appointment>>(
-                  value: week,
-                  loading: const LoadingView(compact: true),
-                  data: (list) {
-                    final open = list.where((a) => a.status.isOpen && a.start.isAfter(now)).take(8).toList();
-                    if (open.isEmpty) return Text('Sin citas próximas.', style: TextStyle(color: c.muted));
-                    return Column(children: [
-                      for (final a in open)
-                        NavItem(
-                          icon: AI.calendar,
-                          label: '${a.clientName.split(' ').first} · ${formatDayTitle(a.start)} ${formatHour(a.start)}',
-                          selected: false,
-                          onTap: () => openAppointmentDrawer(context, ref, a),
-                          trailing: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-                            StatusChip('24 h', tone: a.reminder24hSent ? Tone.ok : Tone.muted),
-                            StatusChip('2 h', tone: a.reminder2hSent ? Tone.ok : Tone.muted),
-                          ]),
-                        ),
-                    ]);
-                  },
-                ),
-              ]),
-            ).reveal(3),
           ]),
         ),
       ]),

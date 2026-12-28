@@ -1,11 +1,11 @@
 // Recordatorios de cita (24h y 2h antes). Lo ejecuta el cron cada 30 min.
 import { Timestamp } from 'firebase-admin/firestore';
-import { classifyReminder, reminderMessage } from './lib/logic.js';
-import { sendToUser, DRY_RUN } from './lib/firebase.js';
+import { classifyReminder, notificationIcon, reminderMessage } from './lib/logic.js';
+import { sendToClient, DRY_RUN } from './lib/push.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export async function runReminders(fb, now = new Date()) {
+export async function runReminders(fb, now = new Date(), options = {}) {
   const { db } = fb;
   const horizon = Timestamp.fromDate(new Date(now.getTime() + DAY_MS));
 
@@ -28,6 +28,7 @@ export async function runReminders(fb, now = new Date()) {
       { start: a.start.toDate(), reminder24hSent: !!a.reminder24hSent, reminder2hSent: !!a.reminder2hSent },
       now,
     );
+    const marks = { ...decision.markFields };
     if (decision.send) {
       const bizRef = doc.ref.parent.parent;
       if (!bizCache.has(bizRef.id)) bizCache.set(bizRef.id, (await bizRef.get()).data() ?? {});
@@ -38,12 +39,16 @@ export async function runReminders(fb, now = new Date()) {
         start: a.start.toDate(),
         now,
         slug: biz.slug,
+        apptId: doc.id,
       });
-      // Citas del panel: el cliente puede haber vinculado su cuenta (clients/{id}.linkedUid).
-      const targetUid = a.clientUid ?? (await linkedUidOf(bizRef, a.clientId));
-      sent += await sendToUser(fb, targetUid, msg);
+      // Solo las reservas hechas en línea tienen clientUid; las del panel se avisan por WhatsApp.
+      const delivered = await sendToClient(bizRef, a.clientUid, { ...msg, icon: notificationIcon(biz.logo) },
+        { ttl: decision.send === '2h' ? 7200 : 43200, ...options });
+      sent += delivered;
+      // El panel muestra esto para saber a quién escribirle por WhatsApp.
+      marks[`reminder${decision.send}Push`] = delivered > 0 ? 'enviado' : 'sin_push';
     }
-    if (!DRY_RUN && Object.keys(decision.markFields).length) await doc.ref.update(decision.markFields);
+    if (!DRY_RUN && Object.keys(marks).length) await doc.ref.update(marks);
   }
   console.log(`reminders: ${docs.size} candidatas, ${sent} push enviados`);
   return { candidates: docs.size, sent };
