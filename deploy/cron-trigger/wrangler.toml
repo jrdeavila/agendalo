@@ -1,0 +1,15 @@
+# Worker aparte porque Cloudflare Pages no admite tareas programadas.
+name = "agendalo-cron"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = false # sin URL pública: solo lo ejecuta el reloj
+
+# El secreto GITHUB_TOKEN se carga en el panel de Cloudflare (no va en el repo).
+[vars]
+GITHUB_REPO = "jrdeavila/agendalo"
+
+[triggers]
+crons = ["7,37 * * * *"]
+
+[observability]
+enabled = true

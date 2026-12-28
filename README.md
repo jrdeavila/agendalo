@@ -12,6 +12,7 @@ Plan completo: ver el plan aprobado (fases 0–5).
 | `jobs/` | Cron de recordatorios (Node + firebase-admin) y `cloudinary-setup.js` |
 | `cloudinary-base/` | Originales de las fotos base que se sirven desde Cloudinary |
 | `.github/workflows/cron.yml` | Ejecuta `jobs/` cada 30 min |
+| `deploy/cron-trigger/` | Worker de Cloudflare que lanza ese cron cada 30 min (el reloj de GitHub no es fiable) |
 
 ## Desarrollo (todo en Docker)
 ```bash
@@ -62,6 +63,12 @@ Pasos manuales en la consola (ya hechos una vez, por si se recrea el proyecto):
    (nunca subirla al repo) y luego `gh workflow enable cron.yml`.
 3. Crear el documento `platformAdmins/{tuUid}` para tener acceso de super-admin (panel en `/#/admin`: activar y suspender negocios).
    Cada negocio nuevo tiene 15 días de prueba; al vencer queda bloqueado hasta activarlo.
+
+## Disparador del cron (una vez)
+1. Token de GitHub *fine-grained*, solo para este repositorio, con **Actions: Read and write**. Anota cuándo vence.
+2. El token de Cloudflare (`CLOUDFLARE_API_TOKEN`) necesita además **Workers Scripts: Edit**.
+3. Publicar el Worker: Actions → "Publicar disparador del cron" (o `git push` con cambios en `deploy/cron-trigger/`).
+4. Cloudflare → Workers & Pages → `agendalo-cron` → Settings → Variables and Secrets → secreto `GITHUB_TOKEN`.
 
 ## Probar el cron sin enviar nada
 En GitHub → Actions → "Recordatorios (cron)" → Run workflow con `dry_run = 1`.
