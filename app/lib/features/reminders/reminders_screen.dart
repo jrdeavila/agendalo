@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/format/booking_link.dart';
 import '../../core/format/dates.dart';
 import '../../core/ui/ui.dart';
 import '../../data/models/models.dart';
@@ -32,7 +33,7 @@ class RemindersScreen extends ConsumerWidget {
     String message(Client x) {
       final first = x.name.split(' ').first;
       final svc = x.lastServiceName == null ? 'tu próxima cita' : 'tu ${x.lastServiceName!.toLowerCase()}';
-      final link = biz == null ? '' : ' Reserva aquí: agendalo.app/b/${biz.slug}';
+      final link = biz == null ? '' : ' Reserva aquí: ${bookingLink(biz.slug)}';
       return 'Hola $first 👋 En ${biz?.name ?? 'nuestro negocio'} te extrañamos. Ya es buen momento para $svc.$link';
     }
 

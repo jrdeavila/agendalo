@@ -279,3 +279,31 @@ test('registro: la fecha la pone el servidor', async () => {
   await assertFails(register(Timestamp.fromMillis(Date.now() + 365 * 86400_000)));
   await assertSucceeds(register(serverTimestamp()));
 });
+
+const anon = (uid) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+
+test('anónimo: reserva en un día que ya tiene ocupación', async () => {
+  const taken = { staffId: 's1', start: 480, end: 510, apptId: 'previa' };
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `businesses/${BIZ}/busySlots/2026-12-30`), { date: '2026-12-30', slots: [taken] }));
+  const db = anon('visitante');
+  const b = writeBatch(db);
+  b.set(doc(db, `businesses/${BIZ}/bookingLocks/visitante`), { lastBookingAt: serverTimestamp() });
+  b.set(doc(db, `businesses/${BIZ}/appointments/web-1`), {
+    clientUid: 'visitante', status: 'pendiente', source: 'online', start: future(), end: futureEnd(),
+    clientName: 'Luis', clientPhone: '+573001234567', total: 25000, addons: [], customExtras: [],
+  });
+  b.update(doc(db, `businesses/${BIZ}/busySlots/2026-12-30`), {
+    slots: [taken, { staffId: 's1', start: 600, end: 630, apptId: 'web-1' }],
+  });
+  await assertSucceeds(b.commit());
+});
+
+test('anónimo: no registra negocios', async () => {
+  const db = anon('visitante');
+  const b = writeBatch(db);
+  b.set(doc(db, 'businesses/b8'), { name: 'Spam', slug: 'spam', ownerUid: 'visitante', status: 'trial', createdAt: serverTimestamp() });
+  b.set(doc(db, 'businesses/b8/members/visitante'), { role: 'owner' });
+  b.set(doc(db, 'slugs/spam'), { bizId: 'b8' });
+  await assertFails(b.commit());
+});

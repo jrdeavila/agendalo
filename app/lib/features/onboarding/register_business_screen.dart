@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/brand.dart';
+import '../../core/format/booking_link.dart';
 import '../../core/format/formatters.dart';
 import '../../core/format/slug.dart';
 import '../../core/ui/ui.dart';
@@ -37,6 +37,12 @@ class RegisterBusinessScreen extends StatefulWidget {
 }
 
 class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
+  /// La sesión anónima de una reserva no cuenta como cuenta del negocio.
+  User? get _account {
+    final u = FirebaseAuth.instance.currentUser;
+    return u == null || u.isAnonymous ? null : u;
+  }
+
   static const _labels = ['Negocio', 'Contacto', 'Tu cuenta'];
   final _forms = List.generate(3, (_) => GlobalKey<FormState>());
 
@@ -58,7 +64,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
   void initState() {
     super.initState();
     _name.addListener(() => setState(() {})); // vista previa del link en vivo
-    _owner.text = FirebaseAuth.instance.currentUser?.displayName ?? '';
+    _owner.text = _account?.displayName ?? '';
   }
 
   @override
@@ -101,7 +107,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
     });
     try {
       // Primero el ingreso: la ventana de Google debe salir directamente del toque.
-      final user = FirebaseAuth.instance.currentUser ?? (await signInWithGoogle()).user!;
+      final user = _account ?? (await signInWithGoogle()).user!;
       final db = FirebaseFirestore.instance;
       // Una cuenta con negocio va a su panel: registrar otro taparía el que ya tiene.
       final profile = await db.doc('users/${user.uid}').get();
@@ -206,7 +212,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
                 AureaButton.gold(
                   label: _step < 2
                       ? 'Continuar'
-                      : FirebaseAuth.instance.currentUser == null
+                      : _account == null
                           ? 'Crear mi negocio con Google'
                           : 'Crear mi negocio',
                   trailingIcon: _step == 2 ? AI.sparkle : AI.chev,
@@ -247,7 +253,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
                     child: Text.rich(TextSpan(children: [
                       TextSpan(text: 'Tu link de reservas: ', style: TextStyle(fontSize: 13, color: c.muted)),
                       TextSpan(
-                        text: '${Brand.name.toLowerCase().replaceAll('é', 'e')}.app/b/$slug',
+                        text: bookingLink(slug),
                         style: TextStyle(fontSize: 13, color: c.gold, fontWeight: FontWeight.w700),
                       ),
                     ])),
@@ -309,7 +315,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
           ),
           gap,
           Text(
-            switch (FirebaseAuth.instance.currentUser?.email) {
+            switch (_account?.email) {
               final email? => 'Entrarás con $email.',
               null => 'Al crear el negocio eliges la cuenta de Google con la que vas a entrar.',
             },
@@ -347,7 +353,7 @@ class _Success extends StatelessWidget {
       const SizedBox(height: 8),
       Text('Comparte tu link y empieza a recibir reservas:', style: TextStyle(color: c.muted), textAlign: TextAlign.center).reveal(2),
       const SizedBox(height: 4),
-      GoldText('/b/$slug', style: context.at.d(24, weight: FontWeight.w600)).reveal(3),
+      SelectableText(bookingLink(slug), textAlign: TextAlign.center, style: TextStyle(color: c.gold, fontWeight: FontWeight.w700)).reveal(3),
       const SizedBox(height: 32),
       AureaButton.gold(label: 'Ir a mi panel', trailingIcon: AI.chev, onPressed: () => context.go('/panel')).reveal(4),
     ]);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/booking_link.dart';
 import '../../core/format/formatters.dart';
 import '../../core/media/cloudinary.dart';
 import '../../core/media/image_upload_field.dart';
@@ -83,7 +84,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   @override
   Widget build(BuildContext context) {
     final c = context.au;
-    final link = 'https://agendalo.app/b/${widget.biz.slug}';
+    final link = bookingLink(widget.biz.slug);
     final categoryDays = ref.watch(categoryRebookDaysProvider);
     final dark = ref.watch(themeModeProvider) == ThemeMode.dark;
 

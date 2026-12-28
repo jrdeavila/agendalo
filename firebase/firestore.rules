@@ -85,7 +85,9 @@ service cloud.firestore {
       allow read: if true;                       // datos públicos de la página de reservas
 
       // Auto-registro del dueño: crea negocio + members/{uid} + slugs/{slug} en un batch.
+      // La sesión anónima es solo para reservar: no registra negocios.
       allow create: if signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && request.resource.data.ownerUid == uid()
         && request.resource.data.status == 'trial'
         && request.resource.data.createdAt == request.time

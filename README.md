@@ -28,7 +28,7 @@ make shell     # bash dentro del contenedor (flutter test, flutter analyze…)
 - **App:** https://jrdeavila.github.io/agendalo/ (GitHub Pages; `.github/workflows/pages.yml` publica en cada push a `main`).
 - **Firebase:** proyecto `agendalo-vdup` (plan Spark, Firestore en `nam5`). Config web en `app/lib/core/firebase/firebase_options.dart`.
   La app usa el proyecto real también en debug; los emuladores son opcionales (`make web EMU=1`).
-- **Ingreso:** solo con Google.
+- **Ingreso:** el equipo, solo con Google. Los clientes reservan sin cuenta en `/#/b/<link>` (sesión anónima).
 
 ```bash
 make login          # firebase login dentro del contenedor (una vez)
@@ -45,7 +45,7 @@ make build BASE_HREF=/agendalo/   # mismo build que publica la Action
   `make cloudinary-setup`. El secret nunca va a la app ni al repo.
 
 Pasos manuales en la consola (ya hechos una vez, por si se recrea el proyecto):
-1. Authentication → activar **Google** (y dejar desactivado Correo/contraseña) y agregar `jrdeavila.github.io` a dominios autorizados.
+1. Authentication → activar **Google** y **Anónimo** (dejar desactivado Correo/contraseña) y agregar `jrdeavila.github.io` a dominios autorizados.
 2. Cuentas de servicio → generar clave JSON → `gh secret set FIREBASE_SERVICE_ACCOUNT < clave.json`
    (nunca subirla al repo) y luego `gh workflow enable cron.yml`.
 3. Cloud Messaging → Web Push certificates → par de claves VAPID (para cuando la app registre push).

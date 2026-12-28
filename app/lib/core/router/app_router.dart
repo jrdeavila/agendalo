@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/admin/admin_screen.dart';
 import '../../features/agenda/agenda_screen.dart';
 import '../../features/auth/login_screen.dart';
+import '../../features/booking/booking_screen.dart';
 import '../../features/cash/cash_screen.dart';
 import '../../features/clients/clients_screen.dart';
 import '../../features/credits/credits_screen.dart';
@@ -48,7 +49,7 @@ final _shellKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
 GoRoute _module(String path, Widget Function(GoRouterState s) build) =>
     GoRoute(path: path, pageBuilder: (c, s) => viewInPage(s, build(s)));
 
-// Ruta prevista: /b/:slug (reserva pública).
+// /b/:slug es la reserva pública: no exige sesión.
 GoRouter buildRouter() => GoRouter(
       initialLocation: '/',
       refreshListenable: _AuthRefresh(),
@@ -61,6 +62,7 @@ GoRouter buildRouter() => GoRouter(
       routes: [
         GoRoute(path: '/', pageBuilder: (c, s) => fadeThroughPage(s, const LoginScreen())),
         GoRoute(path: '/registro', pageBuilder: (c, s) => sharedAxisPage(s, const RegisterBusinessScreen())),
+        GoRoute(path: '/b/:slug', pageBuilder: (c, s) => fadeThroughPage(s, BookingScreen(slug: s.pathParameters['slug']!))),
         GoRoute(path: '/admin', pageBuilder: (c, s) => fadeThroughPage(s, const AdminScreen())),
         ShellRoute(
           navigatorKey: _shellKey,
