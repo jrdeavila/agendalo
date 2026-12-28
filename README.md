@@ -49,7 +49,7 @@ Pasos manuales en la consola (ya hechos una vez, por si se recrea el proyecto):
 2. Cuentas de servicio → generar clave JSON → `gh secret set FIREBASE_SERVICE_ACCOUNT < clave.json`
    (nunca subirla al repo) y luego `gh workflow enable cron.yml`.
 3. Cloud Messaging → Web Push certificates → par de claves VAPID (para cuando la app registre push).
-4. Crear el documento `platformAdmins/{tuUid}` para tener acceso de super-admin.
+4. Crear el documento `platformAdmins/{tuUid}` para tener acceso de super-admin (panel en `/#/admin`: activar y suspender negocios).
 
 ## Probar el cron sin enviar nada
 En GitHub → Actions → "Recordatorios (cron)" → Run workflow con `dry_run = 1`.

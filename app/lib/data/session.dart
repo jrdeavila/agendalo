@@ -9,6 +9,13 @@ DocumentReference<Map<String, dynamic>> bizRef(String bizId) => db.doc('business
 
 final authStateProvider = StreamProvider<User?>((ref) => FirebaseAuth.instance.authStateChanges());
 
+/// platformAdmins/{uid} existe solo para el super-admin (se crea desde la consola).
+final isPlatformAdminProvider = StreamProvider<bool>((ref) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return Stream.value(false);
+  return db.doc('platformAdmins/${user.uid}').snapshots().map((s) => s.exists);
+});
+
 /// users/{uid}: perfil con `defaultBizId`.
 final userProfileProvider = StreamProvider<Map<String, dynamic>?>((ref) {
   final user = ref.watch(authStateProvider).value;

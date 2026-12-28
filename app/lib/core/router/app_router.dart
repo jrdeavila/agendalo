@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/admin_screen.dart';
 import '../../features/agenda/agenda_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/cash/cash_screen.dart';
@@ -47,19 +48,20 @@ final _shellKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
 GoRoute _module(String path, Widget Function(GoRouterState s) build) =>
     GoRoute(path: path, pageBuilder: (c, s) => viewInPage(s, build(s)));
 
-// Rutas previstas: /admin (super-admin), /b/:slug (reserva pública).
+// Ruta prevista: /b/:slug (reserva pública).
 GoRouter buildRouter() => GoRouter(
       initialLocation: '/',
       refreshListenable: _AuthRefresh(),
       redirect: (context, state) {
         final loc = state.matchedLocation;
-        if (loc.startsWith('/panel') && !_isStaffSignedIn) return '/';
+        if ((loc.startsWith('/panel') || loc == '/admin') && !_isStaffSignedIn) return '/';
         if (loc == '/' && _isStaffSignedIn) return '/panel';
         return null;
       },
       routes: [
         GoRoute(path: '/', pageBuilder: (c, s) => fadeThroughPage(s, const LoginScreen())),
         GoRoute(path: '/registro', pageBuilder: (c, s) => sharedAxisPage(s, const RegisterBusinessScreen())),
+        GoRoute(path: '/admin', pageBuilder: (c, s) => fadeThroughPage(s, const AdminScreen())),
         ShellRoute(
           navigatorKey: _shellKey,
           pageBuilder: (c, s, child) => fadeThroughPage(s, AppShell(location: s.uri.toString(), child: child), key: const ValueKey('shell')),

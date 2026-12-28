@@ -221,3 +221,28 @@ test('no se aceptan imágenes de otros dominios ni de otro cloud', async () => {
   await assertFails(setDoc(doc(db, `businesses/${BIZ}/staff/s9`), { name: 'Kevin', photo: 'https://res.cloudinary.com/otro/image/upload/x.jpg' }));
   await assertFails(updateDoc(doc(db, `businesses/${BIZ}`), { logo: 'javascript:alert(1)' }));
 });
+
+const setStatus = (status) => env.withSecurityRulesDisabled((ctx) =>
+  updateDoc(doc(ctx.firestore(), `businesses/${BIZ}`), { status }));
+
+test('super-admin activa y suspende; nadie más', async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'platformAdmins/admin'), {}));
+  const ref = (uid) => doc(as(uid), `businesses/${BIZ}`);
+  await assertSucceeds(updateDoc(ref('admin'), { status: 'suspended' }));
+  await assertSucceeds(updateDoc(ref('admin'), { status: 'active' }));
+  await assertFails(updateDoc(ref('admin'), { status: 'otro' }));
+  await assertFails(updateDoc(ref('owner'), { status: 'suspended' }));
+  await assertFails(setDoc(doc(as('owner'), 'platformAdmins/owner'), {}));
+});
+
+test('negocio suspendido: el equipo no opera ni edita', async () => {
+  await setStatus('suspended');
+  await assertFails(getDoc(doc(as('staff1'), `businesses/${BIZ}/clients/c1`)));
+  await assertFails(setDoc(doc(as('owner'), `businesses/${BIZ}/services/x`), { name: 'Corte', price: 20000 }));
+  await assertFails(updateDoc(doc(as('owner'), `businesses/${BIZ}`), { name: 'Otra' }));
+});
+
+test('negocio suspendido: no recibe reservas en línea', async () => {
+  await setStatus('suspended');
+  await assertFails(onlineBooking(as('cliente'), 'cliente'));
+});

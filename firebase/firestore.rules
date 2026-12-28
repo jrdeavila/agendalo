@@ -20,10 +20,12 @@ service cloud.firestore {
     }
     function isMember(bizId) { return signedIn() && exists(memberPath(bizId)); }
     function isOwner(bizId) { return isMember(bizId) && get(memberPath(bizId)).data.role == 'owner'; }
+    // Un negocio suspendido por la plataforma queda bloqueado para su equipo y sin reservas en línea.
+    function notSuspended(bizId) { return get(bizPath(bizId)).data.get('status', 'trial') != 'suspended'; }
     // Configura el negocio (servicios, staff, horarios, precios).
-    function canManage(bizId) { return isOwner(bizId) || isPlatformAdmin(); }
+    function canManage(bizId) { return (isOwner(bizId) && notSuspended(bizId)) || isPlatformAdmin(); }
     // Opera el día a día (agenda, clientes, cobros).
-    function canOperate(bizId) { return isMember(bizId) || isPlatformAdmin(); }
+    function canOperate(bizId) { return (isMember(bizId) && notSuspended(bizId)) || isPlatformAdmin(); }
 
     function onlyChanges(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
@@ -84,8 +86,8 @@ service cloud.firestore {
         && getAfter(/databases/$(db)/documents/slugs/$(request.resource.data.slug)).data.bizId == bizId
         && getAfter(memberPath(bizId)).data.role == 'owner';
 
-      allow update: if (isPlatformAdmin()
-        || (isOwner(bizId) && !onlyChangesProtected()))
+      allow update: if ((isPlatformAdmin() && request.resource.data.status in ['trial', 'active', 'suspended'])
+        || (isOwner(bizId) && notSuspended(bizId) && !onlyChangesProtected()))
         && validImageField('logo');
       allow delete: if isPlatformAdmin();
 
@@ -132,11 +134,11 @@ service cloud.firestore {
         allow read: if true;
         allow write: if canOperate(bizId);
         // Un cliente solo puede AGREGAR un rango, ligado a la cita que crea en la misma transacción.
-        allow create: if signedIn()
+        allow create: if signedIn() && notSuspended(bizId)
           && request.resource.data.keys().hasOnly(['date', 'slots'])
           && request.resource.data.slots.size() == 1
           && slotIsOwnBooking(request.resource.data.slots[0]);
-        allow update: if signedIn()
+        allow update: if signedIn() && notSuspended(bizId)
           && onlyChanges(['slots'])
           && request.resource.data.slots.size() == resource.data.slots.size() + 1
           && request.resource.data.slots.hasAll(resource.data.slots)
@@ -173,7 +175,7 @@ service cloud.firestore {
 
         function isValidOnlineBooking() {
           let d = request.resource.data;
-          return signedIn()
+          return signedIn() && notSuspended(bizId)
             && d.clientUid == uid()
             && d.status == 'pendiente'
             && d.source == 'online'

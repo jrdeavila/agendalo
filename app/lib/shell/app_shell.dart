@@ -45,6 +45,15 @@ class AppShell extends ConsumerWidget {
     final allowed = !module.ownerOnly || owner || member == null;
     final profile = ref.watch(userProfileProvider);
     final noBusiness = profile.hasValue && ref.watch(currentBizIdProvider) == null;
+    final admin = ref.watch(isPlatformAdminProvider);
+    final isAdmin = admin.value ?? false;
+    final suspended = ref.watch(businessProvider).value?.status == 'suspended';
+    // Un super-admin sin negocio propio no tiene nada que hacer en el panel.
+    if (noBusiness && isAdmin) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go('/admin');
+      });
+    }
 
     void go(String path) => context.go(path);
 
@@ -89,6 +98,22 @@ class AppShell extends ConsumerWidget {
                                 TextButton(
                                   onPressed: () => FirebaseAuth.instance.signOut(),
                                   child: const Text('Salir y usar otra cuenta'),
+                                ),
+                              ]),
+                            )
+                          : suspended
+                          ? PageFrame(
+                              child: Column(children: [
+                                EmptyView(
+                                  title: 'Tu negocio está suspendido',
+                                  message: 'Escríbele a la administración de Agéndalo para reactivarlo. Tus datos se conservan.',
+                                  icon: AI.lock,
+                                  actionLabel: isAdmin ? 'Ir a administración' : null,
+                                  onAction: () => go('/admin'),
+                                ),
+                                TextButton(
+                                  onPressed: () => FirebaseAuth.instance.signOut(),
+                                  child: const Text('Salir'),
                                 ),
                               ]),
                             )
@@ -439,6 +464,7 @@ class _AvatarButton extends ConsumerWidget {
 
   void _openMenu(BuildContext context, WidgetRef ref) {
     final hostContext = context;
+    final isAdmin = ref.read(isPlatformAdminProvider).value ?? false;
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -486,6 +512,11 @@ class _AvatarButton extends ConsumerWidget {
                           close();
                           hostContext.go(creditsModule.path);
                         }),
+                        if (isAdmin)
+                          NavItem(icon: AI.shield, label: 'Administración', selected: false, onTap: () {
+                            close();
+                            hostContext.go('/admin');
+                          }),
                         NavItem(icon: AI.logout, label: 'Salir', selected: false, onTap: () {
                           close();
                           FirebaseAuth.instance.signOut();
