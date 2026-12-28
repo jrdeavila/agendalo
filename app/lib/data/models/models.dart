@@ -35,6 +35,9 @@ class TimeBlock {
 const weekdayKeys = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
 const weekdayLabels = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
+/// Días de prueba desde el registro (mismo valor en firestore.rules).
+const trialDays = 15;
+
 class Business {
   const Business({
     required this.id,
@@ -44,6 +47,7 @@ class Business {
     this.whatsapp,
     this.address,
     this.status = 'trial',
+    this.createdAt,
     this.rebookOptions = const [7, 15, 21, 30],
     this.rebookDaysOverride,
     this.logo,
@@ -57,6 +61,25 @@ class Business {
   final String? whatsapp;
   final String? address;
   final String status;
+  final DateTime? createdAt;
+
+  DateTime? get trialEndsAt => createdAt?.add(const Duration(days: trialDays));
+
+  /// Sin fecha (escritura aún sin confirmar por el servidor) la prueba no se da por vencida.
+  bool trialExpired([DateTime? now]) =>
+      status == 'trial' && (trialEndsAt?.isBefore(now ?? DateTime.now()) ?? false);
+
+  /// Días que quedan, redondeando hacia arriba: el último día cuenta como 1.
+  int trialDaysLeft([DateTime? now]) {
+    final end = trialEndsAt;
+    if (end == null) return trialDays;
+    final left = end.difference(now ?? DateTime.now()).inSeconds;
+    return left <= 0 ? 0 : (left / Duration.secondsPerDay).ceil();
+  }
+
+  /// Suspendido por la plataforma o con la prueba vencida.
+  bool blocked([DateTime? now]) => status == 'suspended' || trialExpired(now);
+
   final List<int> rebookOptions;
   final int? rebookDaysOverride;
 
@@ -68,6 +91,7 @@ class Business {
         whatsapp: m['whatsapp'] as String?,
         address: m['address'] as String?,
         status: m['status'] as String? ?? 'trial',
+        createdAt: (m['createdAt'] as Timestamp?)?.toDate(),
         rebookOptions: (m['rebookOptions'] as List?)?.map((e) => _int(e)).toList() ?? const [7, 15, 21, 30],
         rebookDaysOverride: m['rebookDaysOverride'] is num ? _int(m['rebookDaysOverride']) : null,
         logo: m['logo'] as String?,

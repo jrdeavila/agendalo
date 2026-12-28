@@ -147,7 +147,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               Row(children: [
                 Text('ESTADO', style: context.at.label),
                 const SizedBox(width: 8),
-                StatusChip(widget.biz.status == 'active' ? 'Activo' : 'Periodo de prueba', tone: widget.biz.status == 'active' ? Tone.ok : Tone.gold),
+                StatusChip(widget.biz.status == 'active' ? 'Activo' : 'Periodo de prueba · quedan ${widget.biz.trialDaysLeft()} días', tone: widget.biz.status == 'active' ? Tone.ok : Tone.gold),
               ]),
             ]),
           ).reveal(1),

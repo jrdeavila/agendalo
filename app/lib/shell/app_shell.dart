@@ -47,7 +47,9 @@ class AppShell extends ConsumerWidget {
     final noBusiness = profile.hasValue && ref.watch(currentBizIdProvider) == null;
     final admin = ref.watch(isPlatformAdminProvider);
     final isAdmin = admin.value ?? false;
-    final suspended = ref.watch(businessProvider).value?.status == 'suspended';
+    final biz = ref.watch(businessProvider).value;
+    final blocked = biz?.blocked() ?? false;
+    final expired = biz?.trialExpired() ?? false;
     // Un super-admin sin negocio propio no tiene nada que hacer en el panel.
     if (noBusiness && isAdmin) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -101,12 +103,12 @@ class AppShell extends ConsumerWidget {
                                 ),
                               ]),
                             )
-                          : suspended
+                          : blocked
                           ? PageFrame(
                               child: Column(children: [
                                 EmptyView(
-                                  title: 'Tu negocio está suspendido',
-                                  message: 'Escríbele a la administración de Agéndalo para reactivarlo. Tus datos se conservan.',
+                                  title: expired ? 'Tu periodo de prueba terminó' : 'Tu negocio está suspendido',
+                                  message: 'Escríbele a la administración de Agéndalo para ${expired ? 'activarlo' : 'reactivarlo'}. Tus datos se conservan.',
                                   icon: AI.lock,
                                   actionLabel: isAdmin ? 'Ir a administración' : null,
                                   onAction: () => go('/admin'),
@@ -336,6 +338,11 @@ class _Header extends ConsumerWidget {
                   dark ? AI.sun : AI.moon,
                   tooltip: dark ? 'Tema claro (Alt T)' : 'Tema oscuro (Alt T)',
                   onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+                ),
+              if (owner && biz != null && biz.status == 'trial' && !biz.trialExpired())
+                StatusChip(
+                  compact ? '${biz.trialDaysLeft()} d' : 'Prueba: ${biz.trialDaysLeft()} d',
+                  tone: Tone.gold,
                 ),
               _AvatarButton(name: name, role: owner ? 'Dueño' : 'Equipo', compact: compact),
             ]),

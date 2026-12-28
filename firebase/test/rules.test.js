@@ -113,7 +113,7 @@ test('cliente solo puede cancelar su cita, no cambiarle el precio', async () => 
 test('auto-registro de negocio: negocio + miembro + slug en un batch', async () => {
   const db = as('nuevo');
   const b = writeBatch(db);
-  b.set(doc(db, 'businesses/biz-n'), { name: 'Spa', slug: 'spa-luna', ownerUid: 'nuevo', status: 'trial' });
+  b.set(doc(db, 'businesses/biz-n'), { name: 'Spa', slug: 'spa-luna', ownerUid: 'nuevo', status: 'trial', createdAt: serverTimestamp() });
   b.set(doc(db, 'businesses/biz-n/members/nuevo'), { role: 'owner' });
   b.set(doc(db, 'slugs/spa-luna'), { bizId: 'biz-n' });
   await assertSucceeds(b.commit());
@@ -245,4 +245,37 @@ test('negocio suspendido: el equipo no opera ni edita', async () => {
 test('negocio suspendido: no recibe reservas en línea', async () => {
   await setStatus('suspended');
   await assertFails(onlineBooking(as('cliente'), 'cliente'));
+});
+
+const setBiz = (data) => env.withSecurityRulesDisabled((ctx) =>
+  updateDoc(doc(ctx.firestore(), `businesses/${BIZ}`), data));
+const daysAgo = (n) => Timestamp.fromMillis(Date.now() - n * 86400_000);
+const readClient = () => getDoc(doc(as('staff1'), `businesses/${BIZ}/clients/c1`));
+
+test('prueba de 15 días: vigente opera, vencida se bloquea, activado vuelve', async () => {
+  await setBiz({ status: 'trial', createdAt: daysAgo(14) });
+  await assertSucceeds(readClient());
+  await setBiz({ createdAt: daysAgo(16) });
+  await assertFails(readClient());
+  await assertFails(onlineBooking(as('cliente'), 'cliente'));
+  await setBiz({ status: 'active' });
+  await assertSucceeds(readClient());
+});
+
+test('el dueño no puede alargarse la prueba', async () => {
+  await setBiz({ status: 'trial', createdAt: daysAgo(10) });
+  await assertFails(updateDoc(doc(as('owner'), `businesses/${BIZ}`), { createdAt: serverTimestamp() }));
+});
+
+test('registro: la fecha la pone el servidor', async () => {
+  const register = (createdAt) => {
+    const db = as('nuevo');
+    return writeBatch(db)
+      .set(doc(db, 'businesses/b9'), { name: 'Nueva', slug: 'nueva', ownerUid: 'nuevo', status: 'trial', createdAt })
+      .set(doc(db, 'businesses/b9/members/nuevo'), { role: 'owner' })
+      .set(doc(db, 'slugs/nueva'), { bizId: 'b9' })
+      .commit();
+  };
+  await assertFails(register(Timestamp.fromMillis(Date.now() + 365 * 86400_000)));
+  await assertSucceeds(register(serverTimestamp()));
 });

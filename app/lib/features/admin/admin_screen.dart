@@ -12,10 +12,11 @@ import '../../shell/overlays.dart';
 import 'admin_providers.dart';
 
 /// Estados de un negocio en la plataforma.
-(String, Tone) bizStatus(String status) => switch (status) {
+(String, Tone) bizStatus(Business b) => switch (b.status) {
       'active' => ('Activo', Tone.ok),
       'suspended' => ('Suspendido', Tone.bad),
-      _ => ('En prueba', Tone.gold),
+      _ when b.trialExpired() => ('Prueba vencida', Tone.warn),
+      _ => ('En prueba · ${b.trialDaysLeft()} d', Tone.gold),
     };
 
 /// /admin: panel del super-admin. Las reglas son la barrera real; esto solo oculta la pantalla.
@@ -69,8 +70,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     final c = context.au;
     final bp = Bp.of(context);
     final async = ref.watch(adminBusinessesProvider);
-    final all = async.value ?? const <AdminBusiness>[];
-    int count(String s) => all.where((b) => b.biz.status == s).length;
+    final all = async.value ?? const <Business>[];
+    int count(String s) => all.where((b) => b.status == s).length;
     final hasBusiness = ref.watch(currentBizIdProvider) != null;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 24, children: [
@@ -100,7 +101,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           onChanged: (v) => setState(() => _filter = v),
         ),
       ),
-      AsyncValueView<List<AdminBusiness>>(
+      AsyncValueView<List<Business>>(
         value: async,
         onRetry: () => ref.invalidate(adminBusinessesProvider),
         isEmpty: (l) => l.isEmpty,
@@ -108,14 +109,14 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
         data: (list) {
           final q = _search.text.trim().toLowerCase();
           final shown = list
-              .where((b) => _filter == 'all' || b.biz.status == _filter)
-              .where((b) => b.biz.name.toLowerCase().contains(q) || b.biz.slug.contains(q))
+              .where((b) => _filter == 'all' || b.status == _filter)
+              .where((b) => b.name.toLowerCase().contains(q) || b.slug.contains(q))
               .toList();
           if (shown.isEmpty) return Text('Ningún negocio coincide.', style: TextStyle(color: c.muted));
           return GridCols(
             cols: bp.pick(1, md: 2, xl: 3),
             gap: 20,
-            children: [for (final b in shown) _BusinessCard(key: ValueKey(b.biz.id), item: b)],
+            children: [for (final b in shown) _BusinessCard(key: ValueKey(b.id), biz: b)],
           );
         },
       ),
@@ -124,8 +125,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
 }
 
 class _BusinessCard extends ConsumerWidget {
-  const _BusinessCard({super.key, required this.item});
-  final AdminBusiness item;
+  const _BusinessCard({super.key, required this.biz});
+  final Business biz;
 
   Future<void> _change(BuildContext context, Business biz, String status) async {
     final suspend = status == 'suspended';
@@ -156,9 +157,8 @@ class _BusinessCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.au;
-    final biz = item.biz;
     final owner = ref.watch(adminOwnerProvider(biz.id)).value;
-    final (label, tone) = bizStatus(biz.status);
+    final (label, tone) = bizStatus(biz);
     final muted = TextStyle(color: c.muted, fontSize: 13);
 
     return AureaCard(
@@ -171,7 +171,7 @@ class _BusinessCard extends ConsumerWidget {
         if (owner != null) Text('${owner.name} · ${owner.email}', style: const TextStyle(fontSize: 13)),
         if (biz.whatsapp != null) Text(biz.whatsapp!, style: muted),
         if (biz.address != null) Text(biz.address!, style: muted),
-        if (item.createdAt case final d?) Text('Registrado el ${d.day}/${d.month}/${d.year}', style: muted),
+        if (biz.createdAt case final d?) Text('Registrado el ${d.day}/${d.month}/${d.year}', style: muted),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.end, spacing: 8, children: [
           if (biz.status != 'suspended')
