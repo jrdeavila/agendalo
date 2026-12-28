@@ -43,7 +43,8 @@ export async function runReminders(fb, now = new Date(), options = {}) {
       });
       // Solo las reservas hechas en línea tienen clientUid; las del panel se avisan por WhatsApp.
       const delivered = await sendToClient(bizRef, a.clientUid, { ...msg, icon: notificationIcon(biz.logo) },
-        { ttl: decision.send === '2h' ? 7200 : 43200, ...options });
+        // Urgencia alta: que no espere a que el celular salga del reposo.
+        { ttl: decision.send === '2h' ? 7200 : 43200, urgency: 'high', ...options });
       sent += delivered;
       // El panel muestra esto para saber a quién escribirle por WhatsApp.
       marks[`reminder${decision.send}Push`] = delivered > 0 ? 'enviado' : 'sin_push';

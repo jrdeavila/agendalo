@@ -9,6 +9,9 @@ self.addEventListener('push', (event) => {
     icon: data.icon ?? '/icons/Icon-192.png',
     badge: '/icons/badge-72.png',
     tag: data.tag,
+    // Sin esto, un aviso repetido reemplaza al anterior en silencio.
+    renotify: !!data.tag,
+    vibrate: [200, 100, 200],
     data: { link: data.link ?? self.registration.scope },
   }));
 });

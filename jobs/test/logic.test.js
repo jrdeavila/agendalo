@@ -62,6 +62,7 @@ test('mensaje de recordatorio', () => {
     start: new Date(now.getTime() + 24 * H), now, slug: 'el-mono',
   });
   assert.match(m.body, /Corte clásico en Barbería El Mono, mañana a las 10:00/);
+  assert.doesNotMatch(m.body, /\.\.$/);
   assert.equal(m.link, '/n/el-mono/mis-citas');
   assert.match(m.title, /^Barbería El Mono · /);
 });

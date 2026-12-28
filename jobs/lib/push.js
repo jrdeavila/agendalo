@@ -20,7 +20,7 @@ function webPushSender(subscription, payload, options) {
  * Devuelve a cuántos dispositivos se entregó. Borra las suscripciones que ya no existen.
  * @param {object} message {title, body, link, icon, tag}
  */
-export async function sendToClient(bizRef, uid, message, { ttl = 3600, send = webPushSender } = {}) {
+export async function sendToClient(bizRef, uid, message, { ttl = 3600, urgency = 'normal', send = webPushSender } = {}) {
   if (!uid) return 0;
   const subs = await bizRef.collection('pushSubs').where('uid', '==', uid).get();
   if (subs.empty) return 0;
@@ -32,7 +32,7 @@ export async function sendToClient(bizRef, uid, message, { ttl = 3600, send = we
   for (const doc of subs.docs) {
     const { endpoint, p256dh, auth } = doc.data();
     try {
-      await send({ endpoint, keys: { p256dh, auth } }, JSON.stringify(message), { TTL: ttl });
+      await send({ endpoint, keys: { p256dh, auth } }, JSON.stringify(message), { TTL: ttl, urgency });
       delivered++;
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) await doc.ref.delete();

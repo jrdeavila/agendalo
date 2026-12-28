@@ -7,7 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakePush extends PushApi {
-  _FakePush({this.answer = 'granted', this.ios = false});
+  _FakePush({this.answer = 'granted', this.ios = false, this.android = false});
+  final bool android;
+  @override
+  bool get isAndroid => android;
   final String answer;
   final bool ios;
   String state = 'default';
@@ -55,6 +58,12 @@ void main() {
     await accept(tester);
     expect(find.text('¡Listo! Te avisaremos'), findsOneWidget);
     expect(find.text('Sí, avísame'), findsNothing);
+  });
+
+  testWidgets('en Android explica cómo volverlos flotantes', (tester) async {
+    await pump(tester, _FakePush(android: true));
+    await accept(tester);
+    expect(find.textContaining('flotantes'), findsWidgets);
   });
 
   testWidgets('si lo bloquean, dice cómo desbloquearlo', (tester) async {

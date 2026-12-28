@@ -22,11 +22,12 @@ test('push: entrega a los dispositivos del cliente y borra los que ya no existen
     { uid: 'u1', endpoint: 'ok' }, { uid: 'u1', endpoint: 'muerto' }, { uid: 'u2', endpoint: 'ajeno' },
   ]);
   const sentTo = [];
-  const send = async (sub) => {
+  const send = async (sub, _payload, options) => {
+    assert.equal(options.urgency, 'high');
     if (sub.endpoint === 'muerto') throw Object.assign(new Error('gone'), { statusCode: 410 });
     sentTo.push(sub.endpoint);
   };
-  assert.equal(await sendToClient(biz.ref, 'u1', { title: 't' }, { send }), 1);
+  assert.equal(await sendToClient(biz.ref, 'u1', { title: 't' }, { send, urgency: 'high' }), 1);
   assert.deepEqual(sentTo, ['ok']);
   assert.deepEqual(biz.deleted, ['muerto']);
   assert.equal(await sendToClient(biz.ref, null, { title: 't' }, { send }), 0);

@@ -13,12 +13,22 @@ class PushApi {
   const PushApi();
   String get permission => pushPermission;
   bool get iosWithoutApp => isIosBrowser && !isStandaloneApp;
+  bool get isAndroid => isAndroidBrowser;
   Future<bool> isSubscribed(String slug) => isPushSubscribed(slug);
 
   /// Llamar directamente desde el toque: el permiso solo se puede pedir así.
   Future<void> enable(Business business) {
     final subscription = subscribePush(business.slug);
-    return subscription.then((s) => savePushSubscription(business.id, s));
+    return subscription.then((s) async {
+      await savePushSubscription(business.id, s);
+      if (!isAndroid) return;
+      try {
+        await showPushWelcome(business.slug, '${business.name} · avisos activados',
+            'Mantén presionado este aviso para que los próximos salgan flotantes.');
+      } catch (_) {
+        // La suscripción ya quedó guardada: la bienvenida es opcional.
+      }
+    });
   }
 }
 
@@ -110,6 +120,11 @@ class _NotificationPromptState extends ConsumerState<NotificationPrompt> {
           _Point(AI.calendar, 'Un día antes', 'para que organices tu tiempo'),
           _Point(AI.clock, '2 horas antes', 'para que llegues sin correr'),
           _Point(AI.repeat, 'Cuando te toque volver', 'sin insistir'),
+        ],
+        if (state == _PushState.on && _api.isAndroid) ...[
+          Text('¿Quieres que salgan flotantes? Actívalo en tu celular:', textAlign: TextAlign.center, style: muted),
+          const _Point(AI.bell, '1. Mantén presionado el aviso', 'que te acabamos de enviar y toca Configuración'),
+          const _Point(AI.check, '2. Activa «Mostrar como emergente»', 'o «Notificaciones flotantes», según tu celular'),
         ],
         if (state == _PushState.denied) ...const [
           _Point(AI.alert, '1. Toca el candado', 'junto a la dirección de la página'),

@@ -36,6 +36,17 @@
       return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     },
+    isAndroid: function () { return /Android/i.test(navigator.userAgent); },
+    // Aviso inmediato tras activar: sirve de prueba y para llegar a sus ajustes.
+    showWelcome: function (slug, title, body) {
+      return navigator.serviceWorker.getRegistration(scope(slug)).then(function (reg) {
+        if (reg) return reg.showNotification(title, {
+          body: body, icon: '/icons/Icon-192.png', badge: '/icons/badge-72.png',
+          tag: 'bienvenida-' + slug, renotify: true, vibrate: [200, 100, 200],
+          data: { link: scope(slug) + 'mis-citas' },
+        });
+      });
+    },
     pushPermission: function () { return supported() ? Notification.permission : 'unsupported'; },
     isSubscribed: function (slug) {
       if (!supported() || Notification.permission !== 'granted') return Promise.resolve(false);

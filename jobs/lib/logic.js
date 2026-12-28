@@ -54,7 +54,8 @@ export function formatDayLabel(date, now) {
 export function reminderMessage(kind, { businessName, serviceName, start, now, slug, apptId }) {
   const when = `${formatDayLabel(start, now)} a las ${formatTime(start)}`;
   const title = `${businessName} · ${kind === '2h' ? 'tu cita es en un rato ⏰' : 'recordatorio de tu cita 📅'}`;
-  const body = `${serviceName ?? 'Tu cita'} en ${businessName}, ${when}.`;
+  // La hora en es-CO ya termina en punto ("p. m.").
+  const body = `${serviceName ?? 'Tu cita'} en ${businessName}, ${when}`.replace(/\.?$/, '.');
   return { title, body, link: `/n/${slug}/mis-citas`, tag: `cita-${apptId}` };
 }
 
