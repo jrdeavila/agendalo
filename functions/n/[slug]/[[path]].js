@@ -38,7 +38,7 @@ export function manifest(slug, { name, logo }) {
     scope,
     start_url: `${scope}reservar`,
     name,
-    short_name: name.length > 14 ? name.split(' ').slice(-2).join(' ') : name,
+    short_name: name, // el celular recorta lo que no quepa bajo el ícono
     description: `Reserva y consulta tus citas en ${name}.`,
     lang: 'es-CO',
     display: 'standalone',

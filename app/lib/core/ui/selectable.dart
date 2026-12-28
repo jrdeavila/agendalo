@@ -16,6 +16,7 @@ class SelectTile extends StatefulWidget {
     required this.onTap,
     this.subtitle,
     this.icon,
+    this.leading,
     this.dense = false,
     this.large = false,
     this.enabled = true,
@@ -24,6 +25,9 @@ class SelectTile extends StatefulWidget {
   final String label;
   final String? subtitle;
   final AI? icon;
+
+  /// Foto o avatar antes del texto.
+  final Widget? leading;
   final bool selected;
   final bool dense;
 
@@ -69,6 +73,7 @@ class _SelectTileState extends State<SelectTile> {
                 boxShadow: _hover && !sel ? c.shadow1 : null,
               ),
               child: Row(mainAxisSize: widget.large ? MainAxisSize.max : MainAxisSize.min, spacing: 8, children: [
+                if (widget.leading != null) Padding(padding: const EdgeInsets.only(right: 6), child: widget.leading),
                 if (widget.icon != null) AIcon(widget.icon!, size: 16, color: sel ? c.gold : c.muted),
                 Flexible(
                   fit: widget.large ? FlexFit.tight : FlexFit.loose,

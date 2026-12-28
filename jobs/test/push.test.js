@@ -37,6 +37,7 @@ test('manifest: cada negocio es una app distinta', () => {
   const logo = 'https://res.cloudinary.com/yfyo77ma/image/upload/v1/agendalo/uploads/b/logo/x.png';
   const b = manifest('spa-luna', { name: 'Spa Luna', logo });
   assert.equal(a.id, '/n/el-mono/');
+  assert.equal(a.short_name, 'Barbería El Mono');
   assert.equal(a.start_url, '/n/el-mono/reservar');
   assert.notEqual(a.scope, b.scope);
   assert.equal(a.icons[0].src, '/icons/Icon-192.png');

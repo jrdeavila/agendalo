@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/brand.dart';
 import '../../core/format/dates.dart';
 import '../../core/format/formatters.dart';
+import '../../core/pwa/pwa.dart';
 import '../../core/ui/ui.dart';
 import '../../core/widgets/step_progress.dart';
 import '../../core/widgets/fields/glow_text_field.dart';
@@ -18,6 +19,7 @@ import '../auth/auth_providers.dart';
 import 'app_cards.dart';
 import 'booking_calendar.dart';
 import 'booking_repo.dart';
+import 'notification_prompt.dart';
 import 'public_page.dart';
 import 'visitor.dart';
 
@@ -72,7 +74,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     super.dispose();
   }
 
-  Widget _page(List<Widget> children) => PublicPage(controller: _scroll, children: children);
+  Widget _page(List<Widget> children, {Widget? bottom}) => PublicPage(controller: _scroll, bottom: bottom, children: children);
 
   Widget _notice(String title, String message, [AI icon = AI.store]) =>
       _page([EmptyView(icon: icon, title: title, message: message)]);
@@ -102,7 +104,15 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     if (_done case final summary?) {
       return _page([
         header,
-        EmptyView(icon: AI.check, title: '¡Solicitud enviada!', message: '$summary\nEl negocio te confirmará por WhatsApp.'),
+        AureaCard(
+          padding: const EdgeInsets.all(28),
+          child: Column(spacing: 12, children: [
+            const Sparkle(child: GoldBadge(size: 64, radius: 32, icon: AI.check)),
+            GoldText('¡Solicitud enviada!', shimmer: true, style: context.at.d(38, weight: FontWeight.w600)),
+            Text(summary, textAlign: TextAlign.center, style: context.at.d(24, height: 1.2)),
+            Text('El negocio te confirmará por WhatsApp.', textAlign: TextAlign.center, style: TextStyle(color: context.au.muted)),
+          ]),
+        ).pop(),
         BusinessAppCard(business: biz),
         myAppointments,
       ]);
@@ -111,11 +121,34 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     return switch (catalog) {
       AsyncData(:final value) when value.services.isEmpty || value.staff.isEmpty =>
         _notice(biz.name, 'Todavía no ha publicado sus servicios y horarios.', AI.clock),
-      AsyncData(:final value) => _page([header, ..._steps(context, biz, value), if (ref.watch(visitorProvider).value != null) myAppointments]),
+      AsyncData(:final value) => _wizard(context, biz, value, header, myAppointments),
       AsyncError(:final error) =>
         _page([header, ErrorView(error: error, onRetry: () => ref.invalidate(bookingCatalogProvider(biz.id)))]),
       _ => _page([header, const LoadingView()]),
     };
+  }
+
+  Widget _wizard(BuildContext context, Business biz, BookingCatalog catalog, Widget header, Widget myAppointments) {
+    final (:body, :bar) = _steps(context, biz, catalog);
+    return _page([
+      header,
+      if (canInstallApp)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AureaButton(
+            small: true,
+            icon: AI.plus,
+            label: 'Instalar app',
+            onPressed: () async {
+              await installApp();
+              if (mounted) setState(() {});
+            },
+          ),
+        ),
+      ...body,
+      if (ref.watch(visitorProvider).value != null) myAppointments,
+      Text('Reservas con ${Brand.name}', textAlign: TextAlign.center, style: TextStyle(color: context.au.muted, fontSize: 12)),
+    ], bottom: bar);
   }
 
   void _prefill(({String? name, String? phone})? profile) {
@@ -149,7 +182,26 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         return Wrap(spacing: 12, runSpacing: 12, children: [for (final t in tiles) SizedBox(width: width, child: t)]);
       });
 
-  List<Widget> _steps(BuildContext context, Business biz, BookingCatalog catalog) {
+  /// Horas en bloques: mañana, tarde y noche.
+  Widget _times(List<int> free, DateTime day) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+        for (final (label, from, to) in const [('Mañana', 0, 720), ('Tarde', 720, 1080), ('Noche', 1080, 1440)])
+          if (free.any((m) => m >= from && m < to)) ...[
+            Text(label.toUpperCase(), style: context.at.label),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final m in free.where((m) => m >= from && m < to))
+                SelectTile(
+                  label: formatHour(day.add(Duration(minutes: m))),
+                  selected: _minute == m,
+                  onTap: () => setState(() {
+                    _minute = m;
+                    _error = null;
+                  }),
+                ),
+            ]),
+          ],
+      ]);
+
+  ({List<Widget> body, Widget bar}) _steps(BuildContext context, Business biz, BookingCatalog catalog) {
     final c = context.au;
     final muted = TextStyle(color: c.muted, fontSize: 16);
     final services = catalog.services.where((s) => _serviceIds.contains(s.id)).toList();
@@ -202,7 +254,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               SelectTile(
                 large: true,
                 label: s.name,
-                subtitle: '${formatCop(s.price)} · ${formatDuration(s.duration)}',
+                subtitle: '${formatCop(s.price)} · ${formatDuration(s.duration)}'
+                    '${s.description.isEmpty ? '' : '\n${s.description}'}',
+                leading: s.photo?.isNotEmpty ?? false
+                    ? SizedBox.square(dimension: 68, child: TintedPhoto(s.photo!, radius: 12, zoomOnHover: false))
+                    : null,
                 selected: _serviceIds.contains(s.id),
                 onTap: () => setState(() {
                   _serviceIds.contains(s.id) ? _serviceIds.remove(s.id) : _serviceIds.add(s.id);
@@ -245,6 +301,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 large: true,
                 label: m.name,
                 subtitle: m.role,
+                leading: PersonAvatar(m.name, photo: m.photo, size: 56),
                 selected: staff?.id == m.id,
                 onTap: () => setState(() {
                   _staffId = m.id;
@@ -275,17 +332,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               data: (ranges) {
                 final free = starts(dateKey, ranges);
                 if (free.isEmpty) return Text('No quedan horas este día. Prueba con otro.', style: muted);
-                return Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final m in free)
-                    SelectTile(
-                      label: formatHour(parseDayKey(dateKey).add(Duration(minutes: m))),
-                      selected: _minute == m,
-                      onTap: () => setState(() {
-                        _minute = m;
-                        _error = null;
-                      }),
-                    ),
-                ]);
+                return _times(free, parseDayKey(dateKey));
               },
             ),
           ],
@@ -341,7 +388,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           ),
         );
 
-    return [
+    final body = <Widget>[
       StepProgress(step: step, total: _stepLabels.length, labels: _stepLabels),
       AnimatedSize(
         duration: context.reduceMotion ? Duration.zero : Motion.medium,
@@ -365,9 +412,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           ),
         ),
       ),
-      if (services.isNotEmpty)
-        Text('${formatDuration(duration)} · ${formatCop(total)}',
-            textAlign: TextAlign.center, style: context.at.d(26, color: c.gold)),
+    ];
+    final bar = Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+      Text(
+        services.isEmpty ? 'Elige un servicio para empezar' : '${formatDuration(duration)} · ${formatCop(total)}',
+        style: services.isEmpty ? muted : context.at.d(26, color: c.gold),
+      ),
       Row(spacing: 12, children: [
         if (step > 0) Expanded(child: AureaButton(label: 'Atrás', expand: true, onPressed: () => _go(step - 1))),
         if (step < 3)
@@ -379,8 +429,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             ),
           ),
       ]),
-      Text('Reservas con ${Brand.name}', textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12)),
-    ];
+    ]);
+    return (body: body, bar: bar);
   }
 
   Future<void> _submit(
@@ -410,6 +460,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       saveVisitorProfile(name: _name.text.trim(), phone: normalizeColombianMobile(_phone.text)!).ignore();
       if (!mounted) return;
       setState(() => _done = '${formatDayTitle(start)}, ${formatHour(start)} con ${staff.firstName}.');
+      // Deja ver la confirmación antes de invitar a activar los avisos.
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      if (mounted) await offerNotifications(context, ref, biz);
     } on SlotTaken catch (e) {
       if (mounted) {
         setState(() {
