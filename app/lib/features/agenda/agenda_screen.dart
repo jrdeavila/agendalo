@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +19,7 @@ enum _Mode { day, week }
 
 const _slotH = 22.0; // alto de 15 minutos
 const _hourH = _slotH * 4;
-const _gutter = 56.0;
+const _gutter = 76.0; // cabe «12:00 p. m.» sin cortarse
 
 class AgendaScreen extends ConsumerStatefulWidget {
   const AgendaScreen({super.key, this.openApptId});
@@ -202,7 +203,8 @@ class _DayViewState extends ConsumerState<_DayView> {
     double y(int minute) => (minute - from) / 60 * _hourH;
 
     return LayoutBuilder(builder: (context, box) {
-      final colW = ((box.maxWidth - _gutter) / widget.staff.length).clamp(200.0, 420.0);
+      // Las columnas llenan la tarjeta (menos su borde de 1 px por lado); con muchas, hay scroll.
+      final colW = math.max(200.0, (box.maxWidth - 2 - _gutter) / widget.staff.length);
       final gridW = _gutter + colW * widget.staff.length;
 
       Widget column(StaffMember s) {
@@ -236,7 +238,7 @@ class _DayViewState extends ConsumerState<_DayView> {
                 top: h * _hourH + _hourH / 2,
                 left: 0,
                 right: 0,
-                child: Container(height: 1, color: c.line.withValues(alpha: .45)),
+                child: Container(height: 1, color: c.line.withValues(alpha: c.line.a * .45)),
               ),
             Positioned(left: 0, top: 0, bottom: 0, child: Container(width: 1, color: c.line)),
             // citas
@@ -491,12 +493,11 @@ class _WeekView extends ConsumerWidget {
     final c = context.au;
     final todayKey = dayKey(DateTime.now());
     final days = [for (var i = 0; i < 7; i++) bogotaMidnight(weekStart.add(Duration(days: i, hours: 3)))];
-    final cols = Bp.of(context).pick(1, sm: 2, md: 4, xl: 7);
+    const gap = 12.0;
 
-    return GridCols(
-      cols: cols,
-      gap: 12,
-      children: [
+    Widget grid(int cols, double cardW) {
+      final narrow = cardW < 190;
+      final cards = <Widget>[
         for (final (i, d) in days.indexed)
           Builder(builder: (context) {
             final list = appts.where((a) => dayKey(a.start) == dayKey(d)).toList();
@@ -524,10 +525,27 @@ class _WeekView extends ConsumerWidget {
                 for (final a in active.take(5))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(spacing: 6, children: [
-                      Container(width: 6, height: 6, decoration: BoxDecoration(color: c.toneColor(statusTone(a.status)), shape: BoxShape.circle)),
-                      Text(formatHour(a.start), style: const TextStyle(fontSize: 12, fontFeatures: AureaText.tabular)),
-                      Expanded(child: Text(a.clientName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.ink2))),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Container(width: 6, height: 6, decoration: BoxDecoration(color: c.toneColor(statusTone(a.status)), shape: BoxShape.circle)),
+                      ),
+                      Expanded(
+                        // En columnas angostas el nombre va debajo de la hora.
+                        child: Flex(
+                          direction: narrow ? Axis.vertical : Axis.horizontal,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: narrow ? 0 : 6,
+                          children: [
+                            Text(formatHour(a.start), style: const TextStyle(fontSize: 12, fontFeatures: AureaText.tabular)),
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: Text(a.clientName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.ink2)),
+                            ),
+                          ],
+                        ),
+                      ),
                     ]),
                   ),
                 if (active.length > 5) Text('+${active.length - 5} más', style: TextStyle(fontSize: 12, color: c.gold)),
@@ -535,7 +553,22 @@ class _WeekView extends ConsumerWidget {
               ]),
             ).reveal(i);
           }),
-      ],
-    );
+      ];
+
+      return Column(spacing: gap, children: [
+        for (var r = 0; r < cards.length; r += cols)
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: gap, children: [
+              for (var i = r; i < r + cols; i++) Expanded(child: i < cards.length ? cards[i] : const SizedBox()),
+            ]),
+          ),
+      ]);
+    }
+
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      final cols = w >= 980 ? 7 : (w >= 700 ? 4 : (w >= 480 ? 2 : 1));
+      return grid(cols, (w - gap * (cols - 1)) / cols);
+    });
   }
 }
