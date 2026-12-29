@@ -11,9 +11,9 @@ ThemeData buildTheme(Brightness brightness) {
   final scheme = ColorScheme(
     brightness: brightness,
     primary: c.gold1,
-    onPrimary: const Color(0xFF2A1D05),
+    onPrimary: c.isDark ? const Color(0xFF0B1F3A) : Colors.white,
     primaryContainer: c.gold2,
-    onPrimaryContainer: const Color(0xFF2A1D05),
+    onPrimaryContainer: const Color(0xFF0B1F3A),
     secondary: c.rose,
     onSecondary: Colors.white,
     tertiary: c.info,
@@ -39,7 +39,7 @@ ThemeData buildTheme(Brightness brightness) {
 
   final display = AureaFonts.display(TextStyle(
     color: c.ink,
-    letterSpacing: 0.08,
+    letterSpacing: -0.2,
     fontFeatures: const [FontFeature.liningFigures()],
   ));
   final aText = AureaText(
@@ -62,10 +62,10 @@ ThemeData buildTheme(Brightness brightness) {
   return base.copyWith(
     extensions: [c, aText],
     textTheme: textTheme.copyWith(
-      headlineLarge: display.copyWith(fontSize: 40, fontWeight: FontWeight.w500),
-      headlineMedium: display.copyWith(fontSize: 32, fontWeight: FontWeight.w600),
-      headlineSmall: display.copyWith(fontSize: 26, fontWeight: FontWeight.w600),
-      titleLarge: display.copyWith(fontSize: 24, fontWeight: FontWeight.w600),
+      headlineLarge: display.copyWith(fontSize: 33, fontWeight: FontWeight.w500),
+      headlineMedium: display.copyWith(fontSize: 26, fontWeight: FontWeight.w600),
+      headlineSmall: display.copyWith(fontSize: 21, fontWeight: FontWeight.w600),
+      titleLarge: display.copyWith(fontSize: 20, fontWeight: FontWeight.w600),
       bodyMedium: textTheme.bodyMedium?.copyWith(fontSize: 14.5),
     ),
     scaffoldBackgroundColor: Colors.transparent,
@@ -91,7 +91,7 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       foregroundColor: c.ink,
-      titleTextStyle: display.copyWith(fontSize: 28, fontWeight: FontWeight.w600),
+      titleTextStyle: display.copyWith(fontSize: 23, fontWeight: FontWeight.w600),
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(8)),
@@ -100,7 +100,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.gold1 : null),
-      checkColor: const WidgetStatePropertyAll(Color(0xFF2A1D05)),
+      checkColor: WidgetStatePropertyAll(c.isDark ? const Color(0xFF0B1F3A) : Colors.white),
       side: BorderSide(color: c.lineStrong, width: 1.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
     ),
@@ -114,8 +114,8 @@ ThemeData buildTheme(Brightness brightness) {
     // Material widgets que aún usen estos temas heredan la forma del mockup.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: c.gold1,
-        foregroundColor: const Color(0xFF2A1D05),
+        backgroundColor: AureaColors.sol,
+        foregroundColor: const Color(0xFF0B1F3A),
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ARadius.btn)),
         textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),

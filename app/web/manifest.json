@@ -1,15 +1,15 @@
 {
   "name": "Agéndalo — Citas en tu barrio",
   "short_name": "Agéndalo",
-  "description": "Agenda, cobra y recuerda a tus clientes. Barberías, spas y salones de Valledupar.",
+  "description": "Agenda, cobra y recuerda a tus clientes. Spas, barberías, salones y estilistas de Valledupar.",
   "lang": "es-CO",
   "id": "/panel",
   "start_url": "/panel",
   "scope": "/panel",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FAF6EE",
-  "theme_color": "#C9A050",
+  "background_color": "#F5F6F8",
+  "theme_color": "#0B1F3A",
   "categories": ["business", "lifestyle", "productivity"],
   "prefer_related_applications": false,
   "icons": [

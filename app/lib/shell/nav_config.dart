@@ -20,7 +20,7 @@ const modules = [
   Module('/panel/clientes', 'Clientes', AI.users, main: true),
   Module('/panel/caja', 'Caja', AI.cash, ownerOnly: true, main: true),
   Module('/panel/recordatorios', 'Recordatorios', AI.bell),
-  Module('/panel/servicios', 'Servicios', AI.scissors, ownerOnly: true, title: 'Servicios y extras'),
+  Module('/panel/servicios', 'Servicios', AI.tag, ownerOnly: true, title: 'Servicios y extras'),
   Module('/panel/equipo', 'Equipo', AI.badge, ownerOnly: true, title: 'Equipo y horarios'),
   Module('/panel/reportes', 'Reportes', AI.chart, ownerOnly: true),
   Module('/panel/ajustes', 'Ajustes', AI.cog, ownerOnly: true),

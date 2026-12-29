@@ -4,10 +4,11 @@ import 'package:flutter/painting.dart';
 abstract final class Brand {
   static const name = 'Agéndalo';
   static const tagline = 'Tu agenda, sin libreta.';
+  static const by = 'R&F Solutions';
 
-  /// Oro legible (texto/acento) — igual a AureaColors.gold del tema claro.
-  static const seed = Color(0xFF8F6A21);
+  /// Verde Profundo: texto/acento sobre fondo claro (AureaColors.gold).
+  static const seed = Color(0xFF08754F);
 
-  /// Oro champán para gradientes y celebraciones.
-  static const accent = Color(0xFFC9A050);
+  /// Verde Solución: acentos y celebraciones.
+  static const accent = Color(0xFF12C48B);
 }

@@ -72,6 +72,6 @@ export function rebookMessage({ businessName, clientName, serviceName, slug }) {
 export function notificationIcon(logo) {
   const cloud = 'https://res.cloudinary.com/yfyo77ma/image/upload/';
   return logo?.startsWith(cloud)
-    ? `${cloud}c_pad,b_rgb:FAF6EE,w_192,h_192,f_png/${logo.slice(cloud.length)}`
+    ? `${cloud}c_pad,b_rgb:F5F6F8,w_192,h_192,f_png/${logo.slice(cloud.length)}`
     : '/icons/Icon-192.png';
 }

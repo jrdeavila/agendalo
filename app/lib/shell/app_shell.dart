@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/theme/app_theme.dart';
 import '../core/brand.dart';
 import '../core/format/dates.dart';
 import '../core/format/formatters.dart';
@@ -92,7 +93,7 @@ class AppShell extends ConsumerWidget {
                               child: Column(children: [
                                 EmptyView(
                                   title: 'Tu cuenta no tiene un negocio',
-                                  message: 'Registra tu barbería o spa para empezar a usar la agenda.',
+                                  message: 'Registra tu negocio para empezar a usar la agenda.',
                                   icon: AI.store,
                                   actionLabel: 'Registrar mi negocio',
                                   onAction: () => go('/registro'),
@@ -188,8 +189,17 @@ class _Sidebar extends StatelessWidget {
   final bool online;
   final bool pending;
 
+  /// El menú es azul noche en los dos temas: el ancla de color de la marca.
+  static final _theme = buildTheme(Brightness.dark);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+        data: _theme,
+        // Material transparente: que los textos sin color tomen el del menú y no el de la página.
+        child: Material(type: MaterialType.transparency, child: Builder(builder: _panel)),
+      );
+
+  Widget _panel(BuildContext context) {
     final c = context.au;
     final current = moduleForLocation(location);
     final mods = modulesFor(owner: owner);
@@ -198,7 +208,7 @@ class _Sidebar extends StatelessWidget {
       curve: Motion.gem,
       width: expanded ? 256 : 72,
       decoration: BoxDecoration(
-        color: c.surface.withValues(alpha: .85),
+        color: c.surface,
         border: Border(right: BorderSide(color: c.line)),
       ),
       padding: const EdgeInsets.fromLTRB(12, 20, 12, 20),
@@ -216,7 +226,7 @@ class _Sidebar extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(Brand.name, style: context.at.d(24, height: 1)),
-                      Text('BARBERÍA Y SPA', style: TextStyle(fontSize: 9.9, letterSpacing: 2, color: c.muted)),
+                      Text('BY R&F SOLUTIONS', style: TextStyle(fontSize: 9.9, letterSpacing: 2, color: c.muted)),
                     ]),
                   ),
               ]),
@@ -238,6 +248,8 @@ class _Sidebar extends StatelessWidget {
                       label: m.label,
                       showLabel: expanded,
                       selected: current.path == m.path,
+                      highlight: Colors.white,
+                      indicator: AureaColors.sol,
                       onTap: () => context.go(m.path),
                       trailing: i < 9 ? Kbd('Alt+${i + 1}') : null,
                     ),
@@ -410,7 +422,7 @@ class _CashMini extends ConsumerWidget {
   }
 }
 
-/// Logo del negocio (Cloudinary) o, si no tiene, el cuadro dorado de Agéndalo.
+/// Logo del negocio (Cloudinary) o, si no tiene, el isotipo de Agéndalo.
 class _BrandBadge extends ConsumerWidget {
   const _BrandBadge({required this.size, required this.radius});
   final double size;
@@ -419,7 +431,7 @@ class _BrandBadge extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final logo = ref.watch(businessProvider).value?.logo;
-    final badge = GoldBadge(size: size, radius: radius);
+    final badge = AppMark(size: size);
     if (logo == null || logo.isEmpty) return badge;
     final c = context.au;
     final px = size * MediaQuery.devicePixelRatioOf(context);

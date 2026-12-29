@@ -156,7 +156,7 @@ class _LinePainter extends CustomPainter {
         ..shader = ui.Gradient.linear(
           Offset(0, pt),
           Offset(0, pt + ih),
-          [c.gold1.withValues(alpha: .35 * aT), c.gold1.withValues(alpha: 0)],
+          [c.gold1.withValues(alpha: (c.isDark ? .35 : .12) * aT), c.gold1.withValues(alpha: 0)],
         ),
     );
 

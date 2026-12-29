@@ -75,9 +75,11 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               AureaButton(label: 'Hoy', onPressed: today ? null : () => setState(() => _day = bogotaMidnight(DateTime.now()))),
               AureaButton.icon(AI.chev, tooltip: 'Siguiente', onPressed: () => _shift(1)),
               const SizedBox(width: 4),
-              AnimatedSwitcher(
-                duration: Motion.medium,
-                child: Text(title, key: ValueKey(title), style: context.at.d(bp.sm ? 26 : 21)),
+              Flexible(
+                child: AnimatedSwitcher(
+                  duration: Motion.medium,
+                  child: Text(title, key: ValueKey(title), style: context.at.d(bp.sm ? 26 : 21)),
+                ),
               ),
             ]),
             Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
@@ -433,7 +435,8 @@ class _ApptBlockState extends State<_ApptBlock> {
             transform: Matrix4.translationValues(0, _hover ? -1 : 0, 0),
             padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
             decoration: BoxDecoration(
-              color: Color.alphaBlend(c.toneBg(tone), c.surface).withValues(alpha: faded ? .55 : 1),
+              // En claro el bloque es neutro: el estado lo dan la barra y la hora, sin teñir el fondo.
+              color: (c.isDark ? Color.alphaBlend(c.toneBg(tone), c.surface) : c.surface2).withValues(alpha: faded ? .55 : 1),
               borderRadius: BorderRadius.circular(10),
               border: Border(left: BorderSide(color: color, width: 3)),
               boxShadow: _hover ? c.shadow2 : c.shadow1,

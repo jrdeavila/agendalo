@@ -202,8 +202,14 @@ class NavItem extends StatefulWidget {
     this.trailing,
     this.leading,
     this.subtitle,
+    this.highlight,
+    this.indicator,
   });
   final AI? icon;
+
+  /// Color del fondo del ítem activo y de su barra lateral; por defecto, el acento del tema.
+  final Color? highlight;
+  final Color? indicator;
   final Widget? leading;
   final String label;
   final String? subtitle;
@@ -232,7 +238,7 @@ class _NavItemState extends State<NavItem> {
         borderRadius: BorderRadius.circular(12.8),
         color: !sel && _hover ? c.surface2 : null,
         gradient: sel
-            ? LinearGradient(colors: [c.gold1.withValues(alpha: .22), c.gold1.withValues(alpha: .04)])
+            ? LinearGradient(colors: [(widget.highlight ?? c.gold1).withValues(alpha: .22), (widget.highlight ?? c.gold1).withValues(alpha: .04)])
             : null,
       ),
       child: Row(
@@ -288,7 +294,7 @@ class _NavItemState extends State<NavItem> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [c.gold2, c.gold3],
+                        colors: widget.indicator != null ? [widget.indicator!, widget.indicator!] : [c.gold2, c.gold3],
                       ),
                     ),
                   ),
@@ -357,7 +363,7 @@ class TimelineList extends StatelessWidget {
 }
 
 class TimelineEntry {
-  const TimelineEntry({required this.title, required this.subtitle, this.icon = AI.scissors, this.color});
+  const TimelineEntry({required this.title, required this.subtitle, this.icon = AI.tag, this.color});
   final String title;
   final String subtitle;
   final AI icon;

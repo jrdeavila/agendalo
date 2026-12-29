@@ -7,7 +7,8 @@ import 'aurea_icons.dart';
 
 /// Gradiente de `.gold-text`; lo comparten los textos y superficies con brillo.
 LinearGradient goldSheen(AureaColors c, {GradientTransform? transform}) => LinearGradient(
-      colors: [c.gold3, c.gold1, c.gold2, c.gold1, c.gold3],
+      // En claro el texto va en un verde sólido: el brillo menta le quitaba contraste.
+      colors: c.isDark ? [c.gold3, c.gold1, c.gold2, c.gold1, c.gold3] : [c.gold, c.gold, c.gold, c.gold, c.gold],
       stops: const [0, .4, .55, .78, 1],
       tileMode: TileMode.repeated,
       transform: transform,
@@ -256,9 +257,9 @@ class PersonAvatar extends StatelessWidget {
   }
 }
 
-/// Cuadro dorado con ícono (logo del sidebar / login).
+/// Cuadro amarillo con ícono (confirmaciones y avisos).
 class GoldBadge extends StatelessWidget {
-  const GoldBadge({super.key, this.size = 40, this.icon = AI.scissors, this.radius});
+  const GoldBadge({super.key, this.size = 40, this.icon = AI.calendar, this.radius});
   final double size;
   final AI icon;
   final double? radius;
@@ -277,10 +278,46 @@ class GoldBadge extends StatelessWidget {
           colors: c.goldStops,
           stops: const [0, .35, .52, .68, 1],
         ),
-        boxShadow: const [BoxShadow(color: Color(0x59B98A2C), blurRadius: 18, offset: Offset(0, 6))],
+        boxShadow: const [BoxShadow(color: Color(0x59D99F00), blurRadius: 18, offset: Offset(0, 6))],
       ),
       alignment: Alignment.center,
-      child: AIcon(icon, size: size * .5, color: const Color(0xFF2A1D05)),
+      child: AIcon(icon, size: size * .5, color: const Color(0xFF0B1F3A)),
     );
   }
+}
+
+/// Isotipo de Agéndalo: un calendario con el punto a resolver (amarillo) y la cita
+/// encajada (verde), con el lenguaje de R&F Solutions. Igual a web/brand/agendalo.svg.
+class AppMark extends StatelessWidget {
+  const AppMark({super.key, this.size = 40});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: const _AppMarkPainter());
+}
+
+class _AppMarkPainter extends CustomPainter {
+  const _AppMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 100);
+    RRect box(double x, double y, double w, double h, double r) =>
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r));
+    final line = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawRRect(box(0, 0, 100, 100, 22), Paint()..color = const Color(0xFF0B1F3A));
+    canvas.drawRRect(box(18, 23, 64, 59, 15), line);
+    canvas.drawLine(const Offset(36, 14), const Offset(36, 30), line);
+    canvas.drawLine(const Offset(64, 14), const Offset(64, 30), line);
+    canvas.drawRRect(box(51, 47, 21, 21, 6.5), Paint()..color = const Color(0xFF12C48B));
+    canvas.drawCircle(const Offset(35, 57.5), 8, Paint()..color = AureaColors.sol);
+  }
+
+  @override
+  bool shouldRepaint(_AppMarkPainter oldDelegate) => false;
 }

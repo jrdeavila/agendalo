@@ -147,7 +147,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         ),
       ...body,
       if (ref.watch(visitorProvider).value != null) myAppointments,
-      Text('Reservas con ${Brand.name}', textAlign: TextAlign.center, style: TextStyle(color: context.au.muted, fontSize: 12)),
+      Text('Reservas con ${Brand.name} · ${Brand.by}', textAlign: TextAlign.center, style: TextStyle(color: context.au.muted, fontSize: 12)),
     ], bottom: bar);
   }
 

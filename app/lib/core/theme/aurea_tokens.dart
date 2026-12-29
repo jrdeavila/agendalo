@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Tokens de diseño portados de ~/joyeria-mockup/src/styles.css (:root y [data-theme=dark]).
+/// Colores del manual de identidad de R&F Solutions (claro y oscuro).
+/// `gold*` es el acento (el nombre viene del mockup): azul noche y azul Guatapurí en claro,
+/// verde en oscuro. En claro el verde queda para estados y logo. El amarillo [sol] es para
+/// llamados a la acción, siempre con texto [onSol]; nunca como texto sobre fondo claro.
 @immutable
 class AureaColors extends ThemeExtension<AureaColors> {
   const AureaColors({
@@ -41,63 +44,63 @@ class AureaColors extends ThemeExtension<AureaColors> {
   final bool isDark;
 
   static const light = AureaColors(
-    bg: Color(0xFFFAF6EE),
-    bg2: Color(0xFFF4ECDD),
+    bg: Color(0xFFF5F6F8),
+    bg2: Color(0xFFF1F3F6),
     surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFF8F2E6),
-    ink: Color(0xFF221B12),
-    ink2: Color(0xFF4A3F31),
-    muted: Color(0xFF7A6D5A),
-    line: Color(0x338C682C), // rgb(140 104 44 / .2)
-    lineStrong: Color(0x618C682C), // .38
-    gold: Color(0xFF8F6A21),
-    gold1: Color(0xFFC9A050),
-    gold2: Color(0xFFF0D9A0),
-    gold3: Color(0xFFA9791F),
-    rose: Color(0xFFB9776A),
-    ok: Color(0xFF1F7A55),
-    info: Color(0xFF2B5F93),
-    warn: Color(0xFFA8691A),
+    surface2: Color(0xFFF4F6F8),
+    ink: Color(0xFF0B1F3A),
+    ink2: Color(0xFF2A3D59),
+    muted: Color(0xFF4A5A70),
+    line: Color(0x1F0B1F3A),
+    lineStrong: Color(0x3D0B1F3A),
+    gold: Color(0xFF0B1F3A),
+    gold1: Color(0xFF1668B3),
+    gold2: Color(0xFFC7DDF2),
+    gold3: Color(0xFF0B1F3A),
+    rose: Color(0xFFD9534F),
+    ok: Color(0xFF08754F),
+    info: Color(0xFF1668B3),
+    warn: Color(0xFF8A5A00),
     bad: Color(0xFFA3303F),
-    okBg: Color(0x1F1F7A55),
-    infoBg: Color(0x1F2B5F93),
-    warnBg: Color(0x24A8691A),
+    okBg: Color(0x1F08754F),
+    infoBg: Color(0x1F1668B3),
+    warnBg: Color(0x33FFC21C),
     badBg: Color(0x1FA3303F),
     shadow1: [
-      BoxShadow(color: Color(0x0F5A3E12), offset: Offset(0, 1), blurRadius: 2),
-      BoxShadow(color: Color(0x125A3E12), offset: Offset(0, 6), blurRadius: 18),
+      BoxShadow(color: Color(0x0F0B1F3A), offset: Offset(0, 1), blurRadius: 2),
+      BoxShadow(color: Color(0x120B1F3A), offset: Offset(0, 6), blurRadius: 18),
     ],
     shadow2: [
-      BoxShadow(color: Color(0x145A3E12), offset: Offset(0, 2), blurRadius: 4),
-      BoxShadow(color: Color(0x245A3E12), offset: Offset(0, 18), blurRadius: 44),
+      BoxShadow(color: Color(0x140B1F3A), offset: Offset(0, 2), blurRadius: 4),
+      BoxShadow(color: Color(0x240B1F3A), offset: Offset(0, 18), blurRadius: 44),
     ],
-    glass: Color(0xC7FFFCF5),
-    photoTint: Color(0x1AC9A050),
+    glass: Color(0xC7F5F6F8),
+    photoTint: Color(0x1A0B1F3A),
     isDark: false,
   );
 
   static const dark = AureaColors(
-    bg: Color(0xFF0F0D0A),
-    bg2: Color(0xFF15120E),
-    surface: Color(0xFF1A1611),
-    surface2: Color(0xFF231E17),
-    ink: Color(0xFFF5EEDF),
-    ink2: Color(0xFFD8CCB6),
-    muted: Color(0xFFA69A84),
-    line: Color(0x2ED6B062),
-    lineStrong: Color(0x5CD6B062),
-    gold: Color(0xFFDCB872),
-    gold1: Color(0xFFD6AD5C),
-    gold2: Color(0xFFF6E2AE),
-    gold3: Color(0xFFB98A2C),
-    rose: Color(0xFFD9988A),
-    ok: Color(0xFF4FC08F),
-    info: Color(0xFF7FB0E6),
-    warn: Color(0xFFE0A24D),
+    bg: Color(0xFF07152A),
+    bg2: Color(0xFF0A1A32),
+    surface: Color(0xFF0B1F3A),
+    surface2: Color(0xFF13294A),
+    ink: Color(0xFFF7F5EF),
+    ink2: Color(0xFFCBD5E3),
+    muted: Color(0xFF93A3BA),
+    line: Color(0x24FFFFFF),
+    lineStrong: Color(0x47FFFFFF),
+    gold: Color(0xFF12C48B),
+    gold1: Color(0xFF12C48B),
+    gold2: Color(0xFFA7ECD2),
+    gold3: Color(0xFF0C9A6D),
+    rose: Color(0xFFF08A9B),
+    ok: Color(0xFF12C48B),
+    info: Color(0xFF6FB2EC),
+    warn: Color(0xFFFFC21C),
     bad: Color(0xFFEC7B8A),
-    okBg: Color(0x244FC08F),
-    infoBg: Color(0x247FB0E6),
-    warnBg: Color(0x29E0A24D),
+    okBg: Color(0x2412C48B),
+    infoBg: Color(0x246FB2EC),
+    warnBg: Color(0x29FFC21C),
     badBg: Color(0x24EC7B8A),
     shadow1: [
       BoxShadow(color: Color(0x66000000), offset: Offset(0, 1), blurRadius: 2),
@@ -107,16 +110,19 @@ class AureaColors extends ThemeExtension<AureaColors> {
       BoxShadow(color: Color(0x80000000), offset: Offset(0, 2), blurRadius: 6),
       BoxShadow(color: Color(0x80000000), offset: Offset(0, 24), blurRadius: 56),
     ],
-    glass: Color(0xCC1A1611),
-    photoTint: Color(0x1FD6AD5C),
+    glass: Color(0xCC0B1F3A),
+    photoTint: Color(0x1F12C48B),
     isDark: true,
   );
 
   /// Paleta de series de gráficos (PAL en charts.js).
-  List<Color> get pal => [gold1, rose, info, ok, warn, bad];
+  List<Color> get pal => [gold1, isDark ? info : const Color(0xFF0B1F3A), sol, rose, ok, bad];
 
-  /// Gradiente de .btn-gold (5 paradas).
-  List<Color> get goldStops => [gold3, gold1, gold2, gold1, gold3];
+  static const sol = Color(0xFFFFC21C); // Amarillo Cañaguate
+  static const onSol = Color(0xFF0B1F3A); // Azul Noche
+
+  /// Gradiente del botón principal (5 paradas).
+  List<Color> get goldStops => const [sol, sol, Color(0xFFFFD45C), sol, sol];
 
   Color toneColor(Tone t) => switch (t) {
         Tone.ok => ok,
@@ -132,7 +138,7 @@ class AureaColors extends ThemeExtension<AureaColors> {
         Tone.info => infoBg,
         Tone.warn => warnBg,
         Tone.bad => badBg,
-        Tone.gold => gold1.withValues(alpha: .16),
+        Tone.gold => isDark ? gold1.withValues(alpha: .16) : surface2,
         Tone.muted => surface2,
       };
 
@@ -198,7 +204,7 @@ extension AureaContext on BuildContext {
 class AureaText extends ThemeExtension<AureaText> {
   const AureaText({required this.display, required this.eyebrow, required this.label, required this.body});
 
-  /// Cormorant Garamond: títulos y cifras destacadas. Usar `.display.copyWith(fontSize: …)`.
+  /// Sora: títulos y cifras destacadas. Usar `.display.copyWith(fontSize: …)`.
   final TextStyle display;
   final TextStyle eyebrow;
   final TextStyle label;
@@ -208,7 +214,8 @@ class AureaText extends ThemeExtension<AureaText> {
   static const tabular = [FontFeature.tabularFigures()];
 
   TextStyle d(double size, {FontWeight weight = FontWeight.w600, Color? color, double? height}) =>
-      display.copyWith(fontSize: size, fontWeight: weight, color: color, height: height ?? 1.08);
+      // Sora es más ancha que la serif del mockup: se reduce para que los tamaños sigan cabiendo.
+      display.copyWith(fontSize: size * .82, fontWeight: weight, color: color, height: height ?? 1.08);
 
   @override
   AureaText copyWith() => this;

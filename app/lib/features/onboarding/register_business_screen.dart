@@ -341,9 +341,9 @@ class _Success extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(colors: c.goldStops, stops: const [0, .35, .52, .68, 1]),
-            boxShadow: const [BoxShadow(color: Color(0x66B98A2C), blurRadius: 32, offset: Offset(0, 12))],
+            boxShadow: const [BoxShadow(color: Color(0x66D99F00), blurRadius: 32, offset: Offset(0, 12))],
           ),
-          child: const Icon(Icons.check_rounded, size: 64, color: Color(0xFF2A1D05))
+          child: const Icon(Icons.check_rounded, size: 64, color: Color(0xFF0B1F3A))
               .animate()
               .scale(delay: 250.ms, duration: 500.ms, curve: Curves.elasticOut, begin: Offset.zero),
         ).animate().scale(duration: 450.ms, curve: Curves.easeOutBack).then().shimmer(duration: 1200.ms),

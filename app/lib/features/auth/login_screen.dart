@@ -42,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (!wide)
           Row(spacing: 12, children: [
-            const GoldBadge(size: 44, radius: 12),
+            const AppMark(size: 44),
             Text(Brand.name, style: context.at.d(30)),
           ]).reveal(i++),
         if (!wide) const SizedBox(height: 28),

@@ -82,7 +82,7 @@ class _AureaButtonState extends State<AureaButton> {
     final iconOnly = widget.label == null;
     final hover = _hover && enabled;
 
-    final fg = widget.foreground ?? (gold ? const Color(0xFF2A1D05) : c.ink);
+    final fg = widget.foreground ?? (gold ? const Color(0xFF0B1F3A) : c.ink);
     final iconSize = widget.small ? 16.0 : 18.0;
     final radius = widget.small ? ARadius.btnSm : ARadius.btn;
 
@@ -115,7 +115,7 @@ class _AureaButtonState extends State<AureaButton> {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFB98A2C).withValues(alpha: hover ? .45 : .35),
+            color: const Color(0xFFD99F00).withValues(alpha: hover ? .45 : .35),
             blurRadius: hover ? 26 : 18,
             offset: Offset(0, hover ? 10 : 6),
           ),

@@ -5,9 +5,9 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Agenda tus citas en barberías, spas y salones de Valledupar.">
-  <meta name="theme-color" content="#FAF6EE" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0F0D0A" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Agenda tus citas en spas, barberías, salones y estilistas de Valledupar.">
+  <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#07152A" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -18,44 +18,35 @@
   <title>Agéndalo</title>
   <script src="pwa.js"></script>
   <style>
-    /* Splash propio (estética Aurea: marfil + oro champán) mientras carga el motor de Flutter. */
-    html, body { margin: 0; height: 100%; background: #FAF6EE; }
-    @media (prefers-color-scheme: dark) { html, body { background: #0F0D0A; } }
+    /* Splash propio (identidad R&F Solutions) mientras carga el motor de Flutter. */
+    html, body { margin: 0; height: 100%; background: #F5F6F8; }
+    @media (prefers-color-scheme: dark) { html, body { background: #07152A; } }
     #splash {
       position: fixed; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 22px;
-      background:
-        radial-gradient(1100px 520px at 85% -10%, rgba(201,160,80,.13), transparent 60%),
-        radial-gradient(900px 480px at -10% 110%, rgba(185,119,106,.10), transparent 60%);
-      font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      background: radial-gradient(rgba(11,31,58,.07) 1.4px, transparent 1.6px) 0 0 / 28px 28px;
+      font-family: Sora, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       transition: opacity .5s cubic-bezier(.22,1,.36,1), transform .5s cubic-bezier(.22,1,.36,1);
     }
     #splash.out { opacity: 0; transform: scale(1.03); pointer-events: none; }
-    #splash .badge {
-      width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center;
-      background: linear-gradient(110deg, #A9791F, #C9A050 35%, #F0D9A0 52%, #C9A050 68%, #8F6A21);
-      background-size: 200% 100%; box-shadow: 0 12px 32px -8px rgba(185,138,44,.55);
-      animation: pan 3s linear infinite, rise .7s cubic-bezier(.22,1,.36,1) both;
-    }
-    #splash .badge svg { width: 30px; height: 30px; stroke: #2A1D05; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    #splash .badge { width: 72px; height: 72px; animation: rise .7s cubic-bezier(.22,1,.36,1) both; }
     #splash .logo {
-      font-size: 46px; font-weight: 600; letter-spacing: .5px;
-      background: linear-gradient(110deg, #8F6A21, #C9A050 35%, #F0D9A0 52%, #C9A050 68%, #8F6A21);
-      background-size: 200% 100%;
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-      animation: pan 6s linear infinite, rise .7s .08s cubic-bezier(.22,1,.36,1) both;
+      font-size: 36px; font-weight: 800; letter-spacing: -.5px; color: #0B1F3A;
+      animation: rise .7s .08s cubic-bezier(.22,1,.36,1) both;
     }
+    @media (prefers-color-scheme: dark) { #splash .logo { color: #F7F5EF; } }
     #splash .eyebrow {
       font: 600 11px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .2em;
-      text-transform: uppercase; color: #8F6A21; animation: rise .7s .16s cubic-bezier(.22,1,.36,1) both;
+      text-transform: uppercase; color: #0B1F3A; animation: rise .7s .16s cubic-bezier(.22,1,.36,1) both;
     }
-    @media (prefers-color-scheme: dark) { #splash .eyebrow { color: #D9B66E; } }
-    #splash .bar { width: 140px; height: 2px; border-radius: 2px; overflow: hidden; background: rgba(143,106,33,.15); }
+    @media (prefers-color-scheme: dark) { #splash .eyebrow { color: #12C48B; } }
+    #splash .bar { width: 140px; height: 2px; border-radius: 2px; overflow: hidden; background: rgba(11,31,58,.12); }
     #splash .bar::after {
       content: ""; display: block; width: 40%; height: 100%; border-radius: 2px;
-      background: linear-gradient(90deg, transparent, #C9A050, transparent);
+      background: linear-gradient(90deg, transparent, #1668B3, transparent);
       animation: sweep 1.4s cubic-bezier(.22,1,.36,1) infinite;
     }
+    @media (prefers-color-scheme: dark) { #splash { background: none; } }
     @keyframes pan { to { background-position: -200% 0; } }
     @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
     @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
@@ -64,9 +55,9 @@
 </head>
 <body>
   <div id="splash" aria-label="Cargando">
-    <div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></div>
+    <img class="badge" src="brand/agendalo.svg" alt="">
     <div class="logo">Agéndalo</div>
-    <div class="eyebrow">Barbería y spa · Valledupar</div>
+    <div class="eyebrow">by R&amp;F Solutions · Valledupar</div>
     <div class="bar"></div>
   </div>
   <script>

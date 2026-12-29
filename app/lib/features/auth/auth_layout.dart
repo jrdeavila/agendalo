@@ -42,9 +42,9 @@ class _PhotoSide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const cream = Color(0xFFFAF6EE);
+    const cream = Color(0xFFF5F6F8);
     return Stack(fit: StackFit.expand, children: [
-      TintedPhoto(photo, zoomOnHover: false, semanticLabel: 'Interior de una barbería'),
+      TintedPhoto(photo, zoomOnHover: false, semanticLabel: 'Interior de un negocio de belleza'),
       const DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -58,17 +58,18 @@ class _PhotoSide extends StatelessWidget {
         padding: const EdgeInsets.all(48),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(spacing: 12, children: [
-            const GoldBadge(size: 44, radius: 12),
+            const AppMark(size: 44),
             Text(Brand.name, style: context.at.d(30, color: cream)),
           ]).reveal(0),
           const Spacer(),
           Text('Cada cita,\ncada cliente,', style: context.at.d(54, color: cream, height: 1.05)).reveal(1),
-          GoldText('bajo control.', shimmer: true, style: context.at.d(54, weight: FontWeight.w600, height: 1.1)).reveal(2),
+          // Sobre la foto oscura: amarillo, que ahí sí contrasta.
+          Text('bajo control.', style: context.at.d(54, color: AureaColors.sol, height: 1.1)).reveal(2),
           const SizedBox(height: 16),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Text(
-              'La agenda, la caja y los recordatorios de tu barbería o spa en un solo lugar. Sin libreta, sin olvidos.',
+              'La agenda, la caja y los recordatorios de tu spa, barbería o salón en un solo lugar. Sin libreta, sin olvidos.',
               style: TextStyle(color: cream.withValues(alpha: .85), fontSize: 15, height: 1.5),
             ),
           ).reveal(3),

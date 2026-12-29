@@ -411,7 +411,7 @@ class _TopServicesCard extends ConsumerWidget {
           trailing: AureaButton(small: true, kind: ButtonKind.ghost, label: 'Ver todos', onPressed: () => context.go('/panel/servicios')),
         ),
         if (top.isEmpty)
-          const EmptyView(card: false, icon: AI.scissors, title: 'Sin servicios', message: 'Crea tu catálogo en Servicios.')
+          const EmptyView(card: false, icon: AI.tag, title: 'Sin servicios', message: 'Crea tu catálogo en Servicios.')
         else
           for (final s in top)
             Padding(

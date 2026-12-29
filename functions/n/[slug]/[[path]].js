@@ -3,7 +3,7 @@
 //   el resto                       → el index.html de la app, con ese manifest y su nombre
 const FIRESTORE = 'https://firestore.googleapis.com/v1/projects/agendalo-vdup/databases/(default)/documents';
 const CLOUD = 'https://res.cloudinary.com/yfyo77ma/image/upload/';
-const BG = '#FAF6EE';
+const BG = '#F5F6F8';
 
 export const validSlug = (s) => /^[a-z0-9-]{3,40}$/.test(s);
 
@@ -44,7 +44,7 @@ export function manifest(slug, { name, logo }) {
     display: 'standalone',
     orientation: 'portrait-primary',
     background_color: BG,
-    theme_color: '#C9A050',
+    theme_color: '#0B1F3A',
     prefer_related_applications: false,
     icons: icons(logo),
   };

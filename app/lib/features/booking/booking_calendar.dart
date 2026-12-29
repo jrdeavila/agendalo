@@ -141,7 +141,7 @@ class _DayCellState extends State<_DayCell> {
     final c = context.au;
     final sel = widget.selected;
     final open = widget.open;
-    const onGold = Color(0xFF2A1D05);
+    const onGold = Color(0xFF0B1F3A);
 
     Widget number = Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       Text(
@@ -184,12 +184,12 @@ class _DayCellState extends State<_DayCell> {
         height: widget.height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(ARadius.btn),
-          color: sel ? null : (open ? c.gold1.withValues(alpha: _hover ? .2 : .08) : Colors.transparent),
+          color: sel ? null : (open ? (_hover ? c.surface2 : c.surface) : Colors.transparent),
           gradient: sel ? goldSheen(c, transform: _Slide(-widget.shine.value * widget.sweep - widget.offset, widget.sweep)) : null,
           border: Border.all(
             color: sel ? c.gold2 : (open ? (_hover ? c.gold1 : c.lineStrong) : (widget.inRange ? c.line : Colors.transparent)),
           ),
-          boxShadow: sel ? const [BoxShadow(color: Color(0x80C9A050), blurRadius: 16, offset: Offset(0, 4))] : null,
+          boxShadow: sel ? const [BoxShadow(color: Color(0x80D99F00), blurRadius: 16, offset: Offset(0, 4))] : null,
         ),
         child: child,
       ),

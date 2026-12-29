@@ -42,7 +42,7 @@ class StepProgress extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(colors: c.goldStops, stops: const [0, .35, .52, .68, 1]),
                     borderRadius: BorderRadius.circular(8),
-                    boxShadow: const [BoxShadow(color: Color(0x59B98A2C), blurRadius: 12)],
+                    boxShadow: const [BoxShadow(color: Color(0x59D99F00), blurRadius: 12)],
                   ),
                 ),
                 for (var i = 0; i < total; i++)
@@ -85,7 +85,7 @@ class _Dot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.au;
-    const onGold = Color(0xFF2A1D05);
+    const onGold = Color(0xFF0B1F3A);
     return AnimatedScale(
       scale: current ? 1.15 : 1.0,
       duration: Motion.medium,

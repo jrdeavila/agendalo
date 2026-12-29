@@ -69,7 +69,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
       onRetry: () => ref.invalidate(servicesProvider),
       isEmpty: (l) => l.isEmpty,
       empty: EmptyView(
-        icon: AI.scissors,
+        icon: AI.tag,
         title: 'Tu catálogo está vacío',
         message: 'Agrega los servicios que ofreces con su precio y duración.',
         actionLabel: 'Nuevo servicio',
@@ -295,7 +295,7 @@ class _ServiceFormState extends ConsumerState<_ServiceForm> {
       child: Form(
         key: _form,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          GlowTextField(label: 'Nombre', icon: AI.scissors, controller: _name, validator: (v) => Validators.required(v, 'Ponle nombre al servicio')),
+          GlowTextField(label: 'Nombre', icon: AI.tag, controller: _name, validator: (v) => Validators.required(v, 'Ponle nombre al servicio')),
           const SizedBox(height: 16),
           Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
             Expanded(

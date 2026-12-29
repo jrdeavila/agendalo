@@ -811,10 +811,10 @@ class _SuccessSeal extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(colors: c.goldStops, stops: const [0, .35, .52, .68, 1]),
-            boxShadow: const [BoxShadow(color: Color(0x66B98A2C), blurRadius: 28, offset: Offset(0, 10))],
+            boxShadow: const [BoxShadow(color: Color(0x66D99F00), blurRadius: 28, offset: Offset(0, 10))],
           ),
           alignment: Alignment.center,
-          child: const AIcon(AI.check, size: 44, color: Color(0xFF2A1D05)),
+          child: const AIcon(AI.check, size: 44, color: Color(0xFF0B1F3A)),
         ),
       ),
     );
@@ -912,7 +912,7 @@ class _AppointmentDetail extends ConsumerWidget {
       AureaCard(
         padding: const EdgeInsets.all(16),
         child: Column(spacing: 10, children: [
-          _DetailRow(AI.scissors, 'Servicios', a.servicesLabel),
+          _DetailRow(AI.tag, 'Servicios', a.servicesLabel),
           if (a.addons.isNotEmpty) _DetailRow(AI.plus, 'Extras', a.addons.map((x) => '${x.name} (+${formatCop(x.price)})').join(', ')),
           if (a.customExtras.isNotEmpty)
             _DetailRow(AI.tag, 'Extras libres', a.customExtras.map((x) => '${x.desc} (+${formatCop(x.price)})').join(', ')),

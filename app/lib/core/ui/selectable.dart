@@ -67,9 +67,9 @@ class _SelectTileState extends State<SelectTile> {
                   ? const EdgeInsets.symmetric(horizontal: 20, vertical: 18)
                   : EdgeInsets.symmetric(horizontal: widget.dense ? 11 : 14, vertical: widget.dense ? 7 : 10),
               decoration: BoxDecoration(
-                color: sel ? c.gold1.withValues(alpha: .16) : c.surface,
+                color: sel && c.isDark ? c.gold1.withValues(alpha: .16) : c.surface,
                 borderRadius: BorderRadius.circular(ARadius.btn),
-                border: Border.all(color: sel ? c.gold1 : (_hover ? c.lineStrong : c.line), width: sel ? 1.5 : 1),
+                border: Border.all(color: sel ? (c.isDark ? c.gold1 : c.ink) : (_hover ? c.lineStrong : c.line), width: sel ? 1.5 : 1),
                 boxShadow: _hover && !sel ? c.shadow1 : null,
               ),
               child: Row(mainAxisSize: widget.large ? MainAxisSize.max : MainAxisSize.min, spacing: 8, children: [

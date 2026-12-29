@@ -81,7 +81,7 @@ class _PaletteState extends ConsumerState<_Palette> {
       items.addAll(services
           .where((s) => match(s.name))
           .take(4)
-          .map((s) => PaletteItem('Servicio', '${s.name} · ${formatCop(s.price)}', AI.scissors, () => host.go('/panel/servicios'))));
+          .map((s) => PaletteItem('Servicio', '${s.name} · ${formatCop(s.price)}', AI.tag, () => host.go('/panel/servicios'))));
     }
     return items;
   }

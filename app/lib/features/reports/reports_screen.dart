@@ -148,7 +148,7 @@ class _ServicesReport extends ConsumerWidget {
     String name(String id) => services.where((s) => s.id == id).firstOrNull?.name ?? id;
     final pal = c.pal;
     final items = [for (final (i, e) in ranked.take(6).indexed) BarItem(name(e.key), e.value, color: pal[i % pal.length])];
-    if (ranked.isEmpty) return const EmptyView(icon: AI.scissors, title: 'Sin datos', message: 'No hay cobros en el periodo.');
+    if (ranked.isEmpty) return const EmptyView(icon: AI.tag, title: 'Sin datos', message: 'No hay cobros en el periodo.');
     return SplitRow(
       leftFlex: 1,
       breakAt: 1024,

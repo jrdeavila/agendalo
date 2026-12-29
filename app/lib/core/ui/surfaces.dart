@@ -165,7 +165,8 @@ class GlassPanel extends StatelessWidget {
   }
 }
 
-/// Fondo del `body` del mockup: dos halos (oro arriba-derecha, rosa abajo-izquierda) sobre --bg.
+/// Fondo de la app. Claro: patrón de puntos neutro del manual (sin halos de color, que
+/// sobre el blanco algodón se ven como un teñido). Oscuro: dos halos suaves.
 class AureaBackground extends StatelessWidget {
   const AureaBackground({super.key, required this.child});
   final Widget child;
@@ -179,7 +180,9 @@ class AureaBackground extends StatelessWidget {
       color: c.bg,
       child: Stack(fit: StackFit.expand, children: [
         IgnorePointer(
-          child: CustomPaint(painter: _HaloPainter(gold: c.gold1, rose: c.rose)),
+          child: CustomPaint(
+            painter: c.isDark ? _HaloPainter(gold: c.gold1, rose: c.rose) : _DotsPainter(c.ink.withValues(alpha: .07)),
+          ),
         ),
         child,
       ]),
@@ -214,6 +217,24 @@ class _HaloPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HaloPainter old) => old.gold != gold || old.rose != rose;
+}
+
+class _DotsPainter extends CustomPainter {
+  _DotsPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (var y = 14.0; y < size.height; y += 28) {
+      for (var x = 14.0; x < size.width; x += 28) {
+        canvas.drawCircle(Offset(x, y), 1.4, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotsPainter old) => old.color != color;
 }
 
 /// Celda interna `rounded-xl bg-surface2 p-3` (mini-KPI dentro de tarjetas).
