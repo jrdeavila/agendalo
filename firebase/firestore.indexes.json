@@ -41,6 +41,14 @@
         { "fieldPath": "clientUid", "order": "ASCENDING" },
         { "fieldPath": "start", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "appointments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "clientId", "order": "ASCENDING" },
+        { "fieldPath": "start", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
