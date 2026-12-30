@@ -226,7 +226,7 @@ class _Sidebar extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(Brand.name, style: context.at.d(24, height: 1)),
-                      Text('BY R&F SOLUTIONS', style: TextStyle(fontSize: 9.9, letterSpacing: 2, color: c.muted)),
+                      Text('BY R&F DIGITAL', style: TextStyle(fontSize: 9.9, letterSpacing: 2, color: c.muted)),
                     ]),
                   ),
               ]),

@@ -4,7 +4,7 @@ import 'package:flutter/painting.dart';
 abstract final class Brand {
   static const name = 'Agéndalo';
   static const tagline = 'Tu agenda, sin libreta.';
-  static const by = 'R&F Solutions';
+  static const by = 'R&F Digital';
 
   /// Verde Profundo: texto/acento sobre fondo claro (AureaColors.gold).
   static const seed = Color(0xFF08754F);

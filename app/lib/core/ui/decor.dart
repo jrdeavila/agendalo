@@ -287,7 +287,7 @@ class GoldBadge extends StatelessWidget {
 }
 
 /// Isotipo de Agéndalo: un calendario con el punto a resolver (amarillo) y la cita
-/// encajada (verde), con el lenguaje de R&F Solutions. Igual a web/brand/agendalo.svg.
+/// encajada (verde), con el lenguaje de R&F Digital. Igual a web/brand/agendalo.svg.
 class AppMark extends StatelessWidget {
   const AppMark({super.key, this.size = 40});
   final double size;

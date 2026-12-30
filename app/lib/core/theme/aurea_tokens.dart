@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Colores del manual de identidad de R&F Solutions (claro y oscuro).
+/// Colores del manual de identidad de R&F Digital (claro y oscuro).
 /// `gold*` es el acento (el nombre viene del mockup): azul noche y azul Guatapurí en claro,
 /// verde en oscuro. En claro el verde queda para estados y logo. El amarillo [sol] es para
 /// llamados a la acción, siempre con texto [onSol]; nunca como texto sobre fondo claro.
